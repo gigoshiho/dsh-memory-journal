@@ -7,6 +7,7 @@ import { createBridgeRoutes } from './src/bridge.js'
 import { Config, normalizeConfig } from './src/config.js'
 import { createPresetTracker, installManagerPresetPolicy } from './src/manager-preset.js'
 import { createHistoryService } from './src/history.js'
+import { createSettingsGateway } from './src/settings.js'
 
 export { Config }
 
@@ -36,6 +37,7 @@ export function apply(ctx, config = {}) {
     maxSuggestions: settings.showMergeClues ? undefined : 0,
   })
   const logger = ctx.logger?.('memory-journal')
+  const settingsGateway = createSettingsGateway({ ctx, settings })
 
   ctx.inject(['systemPrompt', 'tools', 'agents', 'agentPresets'], (sctx) => {
     sctx.effect(() => {
@@ -79,6 +81,7 @@ export function apply(ctx, config = {}) {
       })
       const routes = createBridgeRoutes(store, {
         history,
+        settings: settingsGateway,
         onError: (error) => logger?.warn?.('bridge operation failed: %s', error?.message ?? error),
       })
       const disposers = []

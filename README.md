@@ -130,3 +130,7 @@ node --test --test-isolation=none tests/*.test.js
 
 - 已针对运行中的 DSH `0.3.0-rc.4`（Desktop，`desktop` profile）声明 `engines.dsh: ^0.3.0-rc.4`。安装时通过插件管理器的本地目录安装这个项目，或由 Harness 调用 `plugin_manager install_bundle`；不要手写 profile 的 `package.json` 或 `cordis.patch.yml`。
 - 只用了 `--dsw-alias-*` 主题变量；不导入任何 Harness Client 包。卸载插件不会删除记忆。
+
+## 源码仓库
+
+源码公开在 [gigoshiho/dsh-memory-journal](https://github.com/gigoshiho/dsh-memory-journal)。发布问题或建议请到仓库的 Issues。

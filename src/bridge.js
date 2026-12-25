@@ -66,6 +66,8 @@ function errorStatus(error) {
     case 'INVALID_INPUT':
     case 'INVALID_BACKUP':
       return 400
+    case 'SETTINGS_REJECTED':
+      return 409
     case 'CARD_NOT_FOUND':
     case 'GROUP_MISSING':
     case 'PENDING_MISSING':
@@ -74,6 +76,7 @@ function errorStatus(error) {
     case 'PENDING_EXPIRED':
       return 409
     case 'HISTORY_UNAVAILABLE':
+    case 'SETTINGS_UNAVAILABLE':
       return 503
     case 'SUMMARY_FAILED':
       return 502
@@ -112,9 +115,17 @@ function authError(status) {
  */
 export function createBridgeRoutes(store, options) {
   const history = options?.history
+  const settings = options?.settings
   const LARGE_ROUTES = new Set(['import', 'import-preview'])
   const actions = {
-    state: async (body) => store.getSnapshot(body.sessionId),
+    state: async (body) => {
+      const snapshot = await store.getSnapshot(body.sessionId)
+      return settings ? { ...snapshot, settings: settings.read() } : snapshot
+    },
+    ...(settings ? {
+      settings: async () => settings.read(),
+      'save-settings': async (body) => settings.save(body.settings),
+    } : {}),
     'preview-merge': async (body) => store.previewMerge({
       cardIds: body.cardIds,
       title: body.title,

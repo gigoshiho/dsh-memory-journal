@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createJournalStore } from '../src/store.js'
 import { createBridgeRoutes } from '../src/bridge.js'
+import { validateSettingsPatch } from '../src/settings.js'
 
 const PREFIX = '/api/memory-journal'
 
@@ -141,6 +142,25 @@ test('state returns cards and suggestions from the real store', async (t) => {
   assert.equal(json.ok, true)
   assert.equal(json.value.cards.length, 2)
   assert.equal(json.value.counts.groups, 0)
+})
+
+test('settings read and save routes go through the validated gateway and state includes settings', async (t) => {
+  const { dir, store } = await setup(t)
+  let saved = { similarityThreshold: 0.45, showMergeClues: true, dataDir: '', managerPreset: '', customPrompt: '' }
+  const settings = { read: () => ({ ...saved }), save: async (patch) => { saved = { ...saved, ...validateSettingsPatch(patch) }; return { saved: true, settings: { ...saved } } } }
+  const routes = createBridgeRoutes(store, { settings })
+  const state = await call(routes, 'state', {})
+  assert.equal(state.status, 200)
+  assert.equal(state.json.value.settings.similarityThreshold, 0.45)
+  const read = await call(routes, 'settings', {})
+  assert.equal(read.status, 200)
+  assert.equal(read.json.value.customPrompt, '')
+  const savedResult = await call(routes, 'save-settings', { settings: { similarityThreshold: 0.6, showMergeClues: false, customPrompt: '多记设计取舍。' } })
+  assert.equal(savedResult.status, 200)
+  assert.equal(savedResult.json.value.settings.similarityThreshold, 0.6)
+  assert.equal((await call(routes, 'settings', {})).json.value.customPrompt, '多记设计取舍。')
+  assert.equal((await call(routes, 'save-settings', { settings: { similarityThreshold: 9 } })).status, 400)
+  assert.ok(routes.some((route) => route.path === `${PREFIX}/save-settings` && route.auth === 'required'))
 })
 
 test('preview then confirm changes the store, and replay or stale confirmation does nothing', async (t) => {

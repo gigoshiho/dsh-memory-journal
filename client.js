@@ -220,10 +220,33 @@ window.__ModuleLoader__.load({
       'validation.summaryRequired': '请写一点主题摘要。',
       'validation.tagsTooMany': '最多 {count} 个标签；请删掉多余的标签。',
       'validation.tagTooLong': '每个标签最多 {max} 个字。',
-      'clues.disabled': '合并线索已在 DSH 插件设置中关闭。你仍然可以到大目录勾选卡片手动合并。',
-      'settings.open': '去插件页设置',
-      'settings.tooltip': '打开 DSH 的插件页；点开“记忆手账”即可设置阈值、线索开关和数据目录。',
-      'footer.settings': '设置位置：DSH 侧栏 → 插件 → 点开“记忆手账”。',
+      'clues.disabled': '合并线索已在“设置”中关闭。你仍然可以到大目录勾选卡片手动合并。',
+      'settings.open': '设置',
+      'settings.tooltip': '打开记忆手账设置：相似阈值、合并线索、数据目录、管理代理和自定义提示词。',
+      'footer.settings': '所有设置都可以点上面的“设置”直接调整，保存后立即生效。',
+      'settings.title': '记忆手账设置',
+      'settings.lead': '这里和 DSH 插件页调整的是同一份配置。保存后插件会自动重新加载，设置立即生效。',
+      'settings.threshold': '相似提示阈值',
+      'settings.thresholdHint': '越低越容易提示相近的记忆；默认 45%。它只是合并线索，永远不会自动合并。',
+      'settings.thresholdInvalid': '请输入 5 到 95 的整数百分比。',
+      'settings.promptTooLong': '自定义提示词最多 4000 字。',
+      'settings.close': '关闭设置窗口',
+      'settings.showClues': '显示合并线索',
+      'settings.showCluesHint': '关闭后不再计算和展示本机相似线索；仍可在大目录勾选卡片手动合并。',
+      'settings.dataDir': '记忆数据目录',
+      'settings.dataDirPlaceholder': '留空使用默认目录',
+      'settings.dataDirHint': '可填绝对路径，或相对 DSH_HOME 的路径。更改后会读取新目录，旧数据不会自动搬过去，也不会被删除。',
+      'settings.managerPreset': '记忆管理代理（DSH Agent 预设 id）',
+      'settings.managerPresetPlaceholder': '留空表示由当前对话代理整理',
+      'settings.managerPresetHint': '留空 = 当前对话代理可整理；填写某个预设 id 后，只有该预设能记录印象、留批注和提议合并。',
+      'settings.customPrompt': '自定义提示词',
+      'settings.customPromptPlaceholder': '可选：告诉我记录时该偏重什么，例如“多记设计取舍，少记寒暄”。',
+      'settings.customPromptHint': '最多 4000 字，附加在固定说明之后；只影响记录风格和关注点，不能越过工具权限、会话勾选或合并必须由你确认的边界。',
+      'settings.count': '{count} / {max} 字',
+      'settings.save': '保存设置',
+      'settings.saving': '正在保存并重新加载…',
+      'settings.saved': '设置已保存并生效。',
+      'settings.savedReload': '设置已保存；如果界面没有自动刷新，请点一下“刷新”。',
       'loading': '正在翻开手账…',
       'retry': '再试一次',
       'footer.storage': '只存在本机：{path} · 相似提示阈值 {threshold}%',
@@ -437,10 +460,33 @@ window.__ModuleLoader__.load({
       'validation.summaryRequired': 'Add a short theme summary.',
       'validation.tagsTooMany': 'Use at most {count} tags; remove the extras.',
       'validation.tagTooLong': 'Each tag must be at most {max} characters.',
-      'clues.disabled': 'Merge clues are turned off in the DSH plugin settings. You can still tick cards in the catalog and merge them yourself.',
-      'settings.open': 'Plugin settings',
-      'settings.tooltip': 'Open the DSH Plugins page; open “Memory journal” to change the threshold, clue switch, and data directory.',
-      'footer.settings': 'Settings live in DSH sidebar → Plugins → open “Memory journal”.',
+      'clues.disabled': 'Merge clues are turned off in Settings. You can still tick cards in the catalog and merge them yourself.',
+      'settings.open': 'Settings',
+      'settings.tooltip': 'Open memory journal settings: similarity threshold, merge clues, data directory, manager preset, and custom prompt.',
+      'footer.settings': 'Every setting can be changed with “Settings” above and takes effect as soon as it is saved.',
+      'settings.title': 'Memory journal settings',
+      'settings.lead': 'This edits the same configuration as the DSH plugin page. Saving reloads the plugin automatically and applies the changes immediately.',
+      'settings.threshold': 'Similarity hint threshold',
+      'settings.thresholdHint': 'Lower values suggest more related memories; the default is 45%. These are only clues and never merge automatically.',
+      'settings.thresholdInvalid': 'Enter a whole-number percentage from 5 to 95.',
+      'settings.promptTooLong': 'The custom prompt can be at most 4000 characters.',
+      'settings.close': 'Close settings dialog',
+      'settings.showClues': 'Show merge clues',
+      'settings.showCluesHint': 'When off, local similarity clues are not computed or shown. You can still tick cards in the catalog and merge them yourself.',
+      'settings.dataDir': 'Memory data directory',
+      'settings.dataDirPlaceholder': 'Leave empty for the default directory',
+      'settings.dataDirHint': 'Use an absolute path, or a path relative to DSH_HOME. Changing it reads the new directory; old data is neither moved automatically nor deleted.',
+      'settings.managerPreset': 'Memory manager (DSH Agent preset id)',
+      'settings.managerPresetPlaceholder': 'Leave empty to let the current conversation agent manage memory',
+      'settings.managerPresetHint': 'Empty means the current conversation agent can manage memory. With a preset id, only that preset may record impressions, leave notes, and propose merges.',
+      'settings.customPrompt': 'Custom prompt',
+      'settings.customPromptPlaceholder': 'Optional: tell me what to focus on, for example “Remember design trade-offs more than small talk”.',
+      'settings.customPromptHint': 'Up to 4000 characters, appended after the fixed instructions. It shapes style and focus only and never overrides tool permissions, session checks, or the requirement that you confirm every merge.',
+      'settings.count': '{count} / {max} chars',
+      'settings.save': 'Save settings',
+      'settings.saving': 'Saving and reloading…',
+      'settings.saved': 'Settings saved and applied.',
+      'settings.savedReload': 'Settings saved. If the interface did not refresh automatically, press Refresh.',
       'loading': 'Opening the journal…',
       'retry': 'Try again',
       'footer.storage': 'Stored only on this computer: {path} · similarity clue threshold {threshold}%',
@@ -583,6 +629,18 @@ window.__ModuleLoader__.load({
       '.mj-dialog-member p{font-size:12px;line-height:1.65;color:var(--dsw-alias-label-secondary);white-space:pre-wrap;overflow-wrap:anywhere}',
       '.mj-dialog-error{font-size:12.5px;line-height:1.65;color:var(--dsw-alias-state-error-primary);white-space:pre-wrap}',
       '.mj-dialog-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;padding-top:3px}',
+      '.mj-settings-dialog{width:min(760px,100%);gap:15px}',
+      '.mj-settings-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}',
+      '@media (max-width:680px){.mj-settings-grid{grid-template-columns:1fr}}',
+      '.mj-field .mj-settings-range-row{display:flex;align-items:center;gap:12px}',
+      '.mj-field input.mj-settings-range{flex:1;width:auto;min-width:0;padding:0;border:0;background:transparent;accent-color:var(--dsw-alias-brand-primary);cursor:pointer}',
+      '.mj-field input.mj-settings-number{width:88px;flex:none;text-align:right;font-variant-numeric:tabular-nums}',
+      '.mj-field .mj-settings-toggle{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);cursor:pointer}',
+      '.mj-field .mj-settings-toggle input[type="checkbox"]{width:auto;flex:none;margin-top:3px;accent-color:var(--dsw-alias-brand-primary);cursor:pointer}',
+      '.mj-settings-toggle-text{display:flex;flex-direction:column;gap:2px;min-width:0}',
+      '.mj-settings-toggle-text strong{font-size:12.5px;font-weight:600;line-height:1.5;color:var(--dsw-alias-label-primary)}',
+      '.mj-settings-toggle-text span{font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-tertiary)}',
+      '.mj-field textarea.mj-settings-prompt{min-height:136px}',
       '.mj-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:1200;max-width:min(640px,calc(100vw - 32px));padding:10px 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:0 10px 30px color-mix(in srgb,var(--dsw-alias-label-primary) 20%,transparent);font-size:12.5px;line-height:1.55}',
       '.mj-toast.is-error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}',
       '.mj-toast.is-success{border-left:3px solid var(--dsw-alias-state-success-primary)}',
@@ -1406,9 +1464,113 @@ window.__ModuleLoader__.load({
         }, t('history.start')))))
     }
 
+    function SettingsDialog({ t, settings, busy, error, onClose, onSave }) {
+      const initial = settings ?? {}
+      const [threshold, setThreshold] = useState(String(Math.round((initial.similarityThreshold ?? 0.45) * 100)))
+      const [showClues, setShowClues] = useState(initial.showMergeClues !== false)
+      const [dataDir, setDataDir] = useState(initial.dataDir ?? '')
+      const [managerPreset, setManagerPreset] = useState(initial.managerPreset ?? '')
+      const [customPrompt, setCustomPrompt] = useState(initial.customPrompt ?? '')
+      const dialogRef = useRef(null)
+      const firstRef = useRef(null)
+      const busyRef = useRef(busy)
+      const closeRef = useRef(onClose)
+      busyRef.current = busy
+      closeRef.current = onClose
+      useModalFocus(dialogRef, firstRef, busyRef, closeRef)
+
+      const parsedThreshold = Number(threshold)
+      const thresholdValid = threshold !== '' && Number.isInteger(parsedThreshold) && parsedThreshold >= 5 && parsedThreshold <= 95
+      const rangeValue = Number.isFinite(parsedThreshold) ? Math.min(95, Math.max(5, Math.round(parsedThreshold))) : 45
+      const promptTooLong = customPrompt.length > 4000
+      const invalid = !thresholdValid || promptTooLong
+
+      function submit() {
+        if (busy || invalid) return
+        onSave({
+          similarityThreshold: parsedThreshold / 100,
+          showMergeClues: showClues,
+          dataDir: dataDir.trim(),
+          managerPreset: managerPreset.trim(),
+          customPrompt: customPrompt.trim(),
+        })
+      }
+
+      return h('div', {
+        className: 'mj-overlay',
+        onMouseDown: (event) => { if (event.target === event.currentTarget && !busy) onClose() },
+      },
+      h('section', {
+        ref: dialogRef, tabIndex: -1, className: 'mj-dialog mj-settings-dialog', role: 'dialog', 'aria-modal': true,
+        'aria-labelledby': 'mj-settings-title',
+      },
+      h('div', { className: 'mj-dialog-head' },
+        h('h2', { id: 'mj-settings-title' }, t('settings.title')),
+        h('button', { type: 'button', className: 'mj-dialog-close', 'aria-label': t('settings.close'), disabled: busy, onClick: onClose }, '×')),
+      h('p', { className: 'mj-dialog-lead' }, t('settings.lead')),
+      h('div', { className: 'mj-field' },
+        h('label', { className: 'mj-field-label', htmlFor: 'mj-setting-threshold' },
+          h('span', null, t('settings.threshold')),
+          h('span', { className: 'mj-field-count' }, `${threshold || '—'}%`)),
+        h('div', { className: 'mj-settings-range-row' },
+          h('input', {
+            ref: firstRef, type: 'range', className: 'mj-settings-range', min: 5, max: 95, step: 1,
+            value: rangeValue, disabled: busy, 'aria-label': t('settings.threshold'),
+            onChange: (event) => setThreshold(event.target.value),
+          }),
+          h('input', {
+            id: 'mj-setting-threshold', type: 'number', className: 'mj-settings-number', min: 5, max: 95, step: 1,
+            value: threshold, disabled: busy, inputMode: 'numeric', 'aria-invalid': thresholdValid ? 'false' : 'true',
+            onChange: (event) => setThreshold(event.target.value),
+          })),
+        !thresholdValid ? h('span', { className: 'mj-field-error', role: 'alert' }, t('settings.thresholdInvalid')) : null,
+        h('span', { className: 'mj-hint' }, t('settings.thresholdHint'))),
+      h('div', { className: 'mj-field' },
+        h('label', { className: 'mj-settings-toggle' },
+          h('input', {
+            type: 'checkbox', checked: showClues, disabled: busy,
+            onChange: (event) => setShowClues(event.target.checked),
+          }),
+          h('span', { className: 'mj-settings-toggle-text' },
+            h('strong', null, t('settings.showClues')),
+            h('span', null, t('settings.showCluesHint'))))),
+      h('div', { className: 'mj-settings-grid' },
+        h('div', { className: 'mj-field' },
+          h('label', { className: 'mj-field-label', htmlFor: 'mj-setting-datadir' }, h('span', null, t('settings.dataDir'))),
+          h('input', {
+            id: 'mj-setting-datadir', type: 'text', value: dataDir, disabled: busy, maxLength: 1024, spellCheck: false,
+            placeholder: t('settings.dataDirPlaceholder'), autoComplete: 'off',
+            onChange: (event) => setDataDir(event.target.value),
+          }),
+          h('span', { className: 'mj-hint' }, t('settings.dataDirHint'))),
+        h('div', { className: 'mj-field' },
+          h('label', { className: 'mj-field-label', htmlFor: 'mj-setting-manager' }, h('span', null, t('settings.managerPreset'))),
+          h('input', {
+            id: 'mj-setting-manager', type: 'text', value: managerPreset, disabled: busy, maxLength: 200, spellCheck: false,
+            placeholder: t('settings.managerPresetPlaceholder'), autoComplete: 'off',
+            onChange: (event) => setManagerPreset(event.target.value),
+          }),
+          h('span', { className: 'mj-hint' }, t('settings.managerPresetHint')))),
+      h('div', { className: 'mj-field' },
+        h('label', { className: 'mj-field-label', htmlFor: 'mj-setting-prompt' },
+          h('span', null, t('settings.customPrompt')),
+          h('span', { className: 'mj-field-count' }, t('settings.count', { count: customPrompt.length, max: 4000 }))),
+        h('textarea', {
+          id: 'mj-setting-prompt', className: 'mj-settings-prompt', value: customPrompt, disabled: busy, maxLength: 4000,
+          rows: 6, placeholder: t('settings.customPromptPlaceholder'), spellCheck: false,
+          'aria-invalid': promptTooLong ? 'true' : 'false',
+          onChange: (event) => setCustomPrompt(event.target.value),
+        }),
+        promptTooLong ? h('span', { className: 'mj-field-error', role: 'alert' }, t('settings.promptTooLong')) : null,
+        h('span', { className: 'mj-hint' }, t('settings.customPromptHint'))),
+      error ? h('div', { className: 'mj-dialog-error', role: 'alert' }, error) : null,
+      h('div', { className: 'mj-dialog-actions' },
+        h('button', { type: 'button', className: 'mj-btn', disabled: busy, onClick: onClose }, t('dialog.cancel')),
+        h('button', { type: 'button', className: 'mj-btn mj-btn-primary', disabled: busy || invalid, onClick: submit }, busy ? t('settings.saving') : t('settings.save')))))
+    }
+
     function MemoryPage(props) {
       const t = props?.t ?? ((key) => key)
-      const openSettings = typeof props?.openSettings === 'function' ? props.openSettings : null
       const openSession = typeof props?.openSession === 'function' ? props.openSession : null
       const [snapshot, setSnapshot] = useState(null)
       const [loading, setLoading] = useState(true)
@@ -1435,6 +1597,9 @@ window.__ModuleLoader__.load({
       const [importError, setImportError] = useState('')
       const [backupBusy, setBackupBusy] = useState(false)
       const [historyOpen, setHistoryOpen] = useState(false)
+      const [settingsOpen, setSettingsOpen] = useState(false)
+      const [settingsBusy, setSettingsBusy] = useState(false)
+      const [settingsError, setSettingsError] = useState('')
       const importInputRef = useRef(null)
       const toastTimer = useRef(null)
       const cluesEnabled = snapshot?.cluesEnabled !== false
@@ -1664,6 +1829,35 @@ window.__ModuleLoader__.load({
         }
       }
 
+      async function saveSettings(patch) {
+        if (settingsBusy) return
+        setSettingsBusy(true)
+        setSettingsError('')
+        let saved = false
+        try {
+          await api('save-settings', { settings: patch }, 45_000)
+          saved = true
+          setSettingsOpen(false)
+          let next = null
+          for (let attempt = 0; attempt < 10; attempt++) {
+            try {
+              next = await api('state', {}, 10_000)
+              break
+            } catch (error) {
+              if (attempt === 9) throw error
+              await new Promise((resolve) => setTimeout(resolve, 350))
+            }
+          }
+          applySnapshot(next)
+          notify(t('settings.saved'))
+        } catch (error) {
+          if (saved) notify(t('settings.savedReload'), 'error')
+          else setSettingsError(errorMessage(t, error))
+        } finally {
+          setSettingsBusy(false)
+        }
+      }
+
       function openProposal(proposal, options = {}) {
         setDialogError(null)
         setDialog({
@@ -1848,7 +2042,7 @@ window.__ModuleLoader__.load({
         return left && right ? { suggestion, left, right } : null
       }).filter(Boolean)
       const dialogErrors = dialog ? validateDialog(t, dialog) : {}
-      const modalOpen = Boolean(dialog || deleteTarget || importDialog || historyOpen)
+      const modalOpen = Boolean(dialog || deleteTarget || importDialog || historyOpen || settingsOpen)
 
       const catalogView = h('div', { className: 'mj-panel', role: 'tabpanel', id: 'mj-panel-catalog', 'aria-labelledby': 'mj-tab-catalog' },
         counts.pending > 0 ? h('div', { className: 'mj-nudge' },
@@ -1968,8 +2162,9 @@ window.__ModuleLoader__.load({
                 ref: importInputRef, type: 'file', accept: 'application/json,.json',
                 style: { display: 'none' }, onChange: handleImportFile,
               }),
-              openSettings ? h('button', {
-                type: 'button', className: 'mj-btn', title: t('settings.tooltip'), onClick: openSettings,
+              snapshot?.settings ? h('button', {
+                type: 'button', className: 'mj-btn', title: t('settings.tooltip'),
+                onClick: () => { setSettingsError(''); setSettingsOpen(true) },
               }, t('settings.open')) : null,
               h('button', {
                 type: 'button', className: 'mj-btn', disabled: loading, onClick: () => refresh(),
@@ -2025,6 +2220,11 @@ window.__ModuleLoader__.load({
           onClose: () => setHistoryOpen(false),
           onSnapshot: (next) => { applySnapshot(next); setSelected(new Set()) },
           onNotify: (message) => notify(message),
+        }) : null,
+        settingsOpen && snapshot?.settings ? h(SettingsDialog, {
+          t, settings: snapshot.settings, busy: settingsBusy, error: settingsError,
+          onClose: () => { if (!settingsBusy) { setSettingsOpen(false); setSettingsError('') } },
+          onSave: saveSettings,
         }) : null,
         toast ? h('div', {
           className: `mj-toast${toast.tone === 'error' ? ' is-error' : ' is-success'}`,
@@ -2322,9 +2522,6 @@ window.__ModuleLoader__.load({
         const t = ctx.locale.bind(NS)
         let layout
         try { layout = ctx.get('layout') } catch {}
-        const openSettings = layout && typeof layout.selectPanel === 'function'
-          ? () => layout.selectPanel('plugins')
-          : undefined
         const openJournal = layout && typeof layout.selectPanel === 'function'
           ? () => layout.selectPanel(PANEL_ID)
           : undefined
@@ -2344,7 +2541,6 @@ window.__ModuleLoader__.load({
           key: PANEL_ID,
           inject: () => ({
             t,
-            ...(openSettings ? { openSettings } : {}),
             ...(openSession ? { openSession } : {}),
           }),
         }, MemoryPage))
@@ -2356,7 +2552,6 @@ window.__ModuleLoader__.load({
           inject: () => ({
             t,
             ...(openJournal ? { openJournal } : {}),
-            ...(openSettings ? { openSettings } : {}),
             ...(openSession ? { openSession } : {}),
           }),
         }, ComposerMemoryPicker))
