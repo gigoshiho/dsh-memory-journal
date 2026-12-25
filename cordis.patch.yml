@@ -6,4 +6,6 @@
         showMergeClues: true
         dataDir: ''
         managerPreset: ''
+        summaryProvider: ''
+        summaryModel: ''
         customPrompt: ''

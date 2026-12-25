@@ -8,6 +8,8 @@ export const DEFAULT_CONFIG = Object.freeze({
   showMergeClues: true,
   dataDir: '',
   managerPreset: '',
+  summaryProvider: '',
+  summaryModel: '',
   customPrompt: '',
 })
 
@@ -105,6 +107,12 @@ export const Config = (() => {
       managerPreset: z.string()
         .default(DEFAULT_CONFIG.managerPreset)
         .description('记忆管理代理的 DSH Agent 预设 id（如 standard、chat、ptc、minimal 或你自建的预设）。留空 = 由当前对话代理整理（默认）。指定后，只有该预设的会话能写入、留批注和提议合并；其他会话仍可查询与引用已有记忆。 / DSH Agent preset id that may manage memory. Empty = the current conversation agent (default). When set, only sessions of that preset may record, reflect, or propose merges; other sessions can still recall and reference memory.'),
+      summaryProvider: z.string()
+        .default(DEFAULT_CONFIG.summaryProvider)
+        .description('历史会话总结可选的 DSH 模型提供方 id（必须来自 DSH 已导入/已注册的提供方，并与 summaryModel 成对填写）。留空 = 跟随 DSH 当前默认模型，本插件不保存 API 密钥。 / Optional imported DSH provider id for summarizing past sessions; must be paired with summaryModel. Empty follows DSH’s current default model. This plugin stores no API key.'),
+      summaryModel: z.string()
+        .default(DEFAULT_CONFIG.summaryModel)
+        .description('与 summaryProvider 成对的历史总结模型 id；留空跟随 DSH 当前默认模型。插件页设置提供从 DSH 已导入模型中选择的下拉项。 / Model id paired with summaryProvider for past-session summaries. Empty follows DSH’s current default model; the in-page settings choose from models imported in DSH.'),
       customPrompt: z.string()
         .default(DEFAULT_CONFIG.customPrompt)
         .description('可选的记忆整理自定义提示词，附加在固定说明之后，用来调整我记录时的风格和关注点（最多 4000 字）。它不能覆盖工具权限与“合并必须你确认”的边界。 / Optional extra memory instructions appended after the fixed prompt (max 4000 chars). They shape style and focus but never override tool permissions or user-approved merging.'),
@@ -121,11 +129,31 @@ export function normalizeConfig(input) {
   const similarityThreshold = Number.isFinite(rawThreshold)
     ? Math.min(0.95, Math.max(0.05, rawThreshold))
     : DEFAULT_CONFIG.similarityThreshold
+  const rawProvider = typeof value.summaryProvider === 'string' ? value.summaryProvider.trim().slice(0, 200) : ''
+  const rawModel = typeof value.summaryModel === 'string' ? value.summaryModel.trim().slice(0, 240) : ''
+  const summaryProvider = rawProvider && rawModel ? rawProvider : ''
+  const summaryModel = rawProvider && rawModel ? rawModel : ''
   return {
     similarityThreshold,
     showMergeClues: value.showMergeClues !== false,
     dataDir: typeof value.dataDir === 'string' ? value.dataDir.trim() : '',
     managerPreset: typeof value.managerPreset === 'string' ? value.managerPreset.trim() : '',
+    summaryProvider,
+    summaryModel,
     customPrompt: typeof value.customPrompt === 'string' ? value.customPrompt.trim().slice(0, 4000) : '',
   }
+}
+
+/**
+ * Pick this plugin's chosen imported provider/model when both are present;
+ * otherwise follow DSH's current default model selection.
+ */
+export function resolveSummarySelection(settings, fallback) {
+  const provider = typeof settings?.summaryProvider === 'string' ? settings.summaryProvider.trim() : ''
+  const model = typeof settings?.summaryModel === 'string' ? settings.summaryModel.trim() : ''
+  if (provider && model) return { provider, model }
+  if (fallback && typeof fallback.provider === 'string' && typeof fallback.model === 'string' && fallback.provider && fallback.model) {
+    return { provider: fallback.provider, model: fallback.model }
+  }
+  return null
 }

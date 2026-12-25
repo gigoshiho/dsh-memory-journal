@@ -1,10 +1,16 @@
 import { JournalError } from './domain.js'
 import { normalizeConfig } from './config.js'
 
-const ALLOWED_FIELDS = new Set(['similarityThreshold', 'showMergeClues', 'dataDir', 'managerPreset', 'customPrompt'])
+const ALLOWED_FIELDS = new Set([
+  'similarityThreshold', 'showMergeClues', 'dataDir', 'managerPreset',
+  'summaryProvider', 'summaryModel', 'customPrompt',
+])
 const MAX_PROMPT_LENGTH = 4000
 const MAX_PATH_LENGTH = 1024
 const MAX_PRESET_LENGTH = 200
+const MAX_PROVIDER_LENGTH = 200
+const MAX_MODEL_LENGTH = 240
+const MODEL_CATALOG_TIMEOUT_MS = 3500
 
 /** Settings view sent to the in-page settings dialog. Contains no secrets. */
 export function settingsView(settings) {
@@ -24,6 +30,27 @@ function describePresets(presets) {
     }))
     .sort((left, right) => Number(Boolean(left.broken)) - Number(Boolean(right.broken))
       || left.order - right.order || left.name.localeCompare(right.name))
+}
+
+function describeModels(models) {
+  if (!Array.isArray(models)) return []
+  return models
+    .filter((model) => model && typeof model.id === 'string' && model.id.trim())
+    .map((model) => ({
+      id: model.id.trim(),
+      name: typeof model.name === 'string' && model.name.trim() ? model.name.trim() : model.id.trim(),
+      description: typeof model.description === 'string' ? model.description.trim().slice(0, 300) : '',
+    }))
+}
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('读取模型列表超时')), ms)
+    Promise.resolve(promise).then(
+      (value) => { clearTimeout(timer); resolve(value) },
+      (error) => { clearTimeout(timer); reject(error) },
+    )
+  })
 }
 
 /**
@@ -66,6 +93,25 @@ export function validateSettingsPatch(input) {
     if (value.length > MAX_PRESET_LENGTH) throw new JournalError('INVALID_INPUT', `管理代理预设 id 最多 ${MAX_PRESET_LENGTH} 个字符`)
     patch.managerPreset = value
   }
+  const hasSummaryProvider = Object.hasOwn(input, 'summaryProvider')
+  const hasSummaryModel = Object.hasOwn(input, 'summaryModel')
+  if (hasSummaryProvider !== hasSummaryModel) {
+    throw new JournalError('INVALID_INPUT', '总结模型的提供方与模型必须成对选择，或一起留空跟随 DSH 默认模型')
+  }
+  if (hasSummaryProvider) {
+    if (typeof input.summaryProvider !== 'string' || typeof input.summaryModel !== 'string') {
+      throw new JournalError('INVALID_INPUT', '总结模型提供方和模型 id 必须是文字')
+    }
+    const provider = input.summaryProvider.trim()
+    const model = input.summaryModel.trim()
+    if (provider.length > MAX_PROVIDER_LENGTH) throw new JournalError('INVALID_INPUT', `模型提供方 id 最多 ${MAX_PROVIDER_LENGTH} 个字符`)
+    if (model.length > MAX_MODEL_LENGTH) throw new JournalError('INVALID_INPUT', `模型 id 最多 ${MAX_MODEL_LENGTH} 个字符`)
+    if ((provider && !model) || (!provider && model)) {
+      throw new JournalError('INVALID_INPUT', '请同时选择提供方和模型，或把代理改回跟随 DSH 默认模型')
+    }
+    patch.summaryProvider = provider
+    patch.summaryModel = model
+  }
   if (Object.hasOwn(input, 'customPrompt')) {
     if (typeof input.customPrompt !== 'string') throw new JournalError('INVALID_INPUT', '自定义提示词必须是文字')
     const value = input.customPrompt.trim()
@@ -86,10 +132,9 @@ export function createSettingsGateway({ ctx, settings }) {
       return settingsView(settings)
     },
     /**
-     * Settings for the in-page dialog plus live DSH options. Presets are read
-     * from DSH's own registry, so users pick an imported preset instead of
-     * typing ids; history summarization keeps using DSH's current default
-     * model and never asks this plugin for another API key.
+     * Settings for the in-page dialog plus live DSH options: registered Agent
+     * presets, imported model providers with their advertised models, and the
+     * current default model. No credentials or API keys are read or returned.
      */
     async readPage() {
       let presets = []
@@ -112,7 +157,37 @@ export function createSettingsGateway({ ctx, settings }) {
           defaultModel = { provider: selection.provider, model: selection.model }
         }
       } catch {}
-      return { ...settingsView(settings), presets, presetsError, defaultModel }
+      let providers = []
+      let providersError = null
+      try {
+        const llm = ctx?.get?.('llm')
+        if (llm && typeof llm.listProviders === 'function' && typeof llm.listModels === 'function') {
+          const infos = llm.listProviders()
+          const rows = await Promise.all((Array.isArray(infos) ? infos : [])
+            .filter((info) => info && typeof info.id === 'string' && info.id.trim())
+            .map(async (info) => {
+              let models = []
+              let modelsError = null
+              try {
+                models = describeModels(await withTimeout(llm.listModels(info.id), MODEL_CATALOG_TIMEOUT_MS))
+              } catch (error) {
+                modelsError = error?.message ?? String(error)
+              }
+              return {
+                id: info.id.trim(),
+                name: typeof info.name === 'string' && info.name.trim() ? info.name.trim() : info.id.trim(),
+                models,
+                modelsError,
+              }
+            }))
+          providers = rows.sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id))
+        } else {
+          providersError = 'DSH model provider service is unavailable'
+        }
+      } catch (error) {
+        providersError = error?.message ?? String(error)
+      }
+      return { ...settingsView(settings), presets, presetsError, defaultModel, providers, providersError }
     },
     async save(patch) {
       const validated = validateSettingsPatch(patch)

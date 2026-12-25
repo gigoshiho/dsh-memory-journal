@@ -4,7 +4,7 @@ import { createJournalStore } from './src/store.js'
 import { createMemoryTools } from './src/tools.js'
 import { composeMemoryPrompt } from './src/prompt.js'
 import { createBridgeRoutes } from './src/bridge.js'
-import { Config, normalizeConfig } from './src/config.js'
+import { Config, normalizeConfig, resolveSummarySelection } from './src/config.js'
 import { createPresetTracker, installManagerPresetPolicy } from './src/manager-preset.js'
 import { createHistoryService } from './src/history.js'
 import { createSettingsGateway } from './src/settings.js'
@@ -76,7 +76,7 @@ export function apply(ctx, config = {}) {
         store,
         getSessionQuery: () => sctx.get('sessionQuery'),
         getLlm: () => sctx.get('llm'),
-        getModelSelection: () => sctx.get('agentDefaultModel')?.currentSelection?.(),
+        getModelSelection: () => resolveSummarySelection(settings, sctx.get('agentDefaultModel')?.currentSelection?.()),
         customPrompt: settings.customPrompt,
       })
       const routes = createBridgeRoutes(store, {
