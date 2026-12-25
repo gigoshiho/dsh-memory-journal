@@ -1508,6 +1508,8 @@ window.__ModuleLoader__.load({
       const [showClues, setShowClues] = useState(initial.showMergeClues !== false)
       const [dataDir, setDataDir] = useState(initial.dataDir ?? '')
       const [managerPreset, setManagerPreset] = useState(initial.managerPreset ?? '')
+      const [summaryProvider, setSummaryProvider] = useState(initial.summaryProvider ?? '')
+      const [summaryModel, setSummaryModel] = useState(initial.summaryModel ?? '')
       const [customPrompt, setCustomPrompt] = useState(initial.customPrompt ?? '')
       const dialogRef = useRef(null)
       const firstRef = useRef(null)
@@ -1521,13 +1523,17 @@ window.__ModuleLoader__.load({
       const thresholdValid = threshold !== '' && Number.isInteger(parsedThreshold) && parsedThreshold >= 5 && parsedThreshold <= 95
       const rangeValue = Number.isFinite(parsedThreshold) ? Math.min(95, Math.max(5, Math.round(parsedThreshold))) : 45
       const promptTooLong = customPrompt.length > 4000
-      const invalid = !thresholdValid || promptTooLong
+      const summaryIncomplete = Boolean(summaryProvider) !== Boolean(summaryModel)
+      const invalid = !thresholdValid || promptTooLong || summaryIncomplete
       const presets = Array.isArray(initial.presets) ? initial.presets : []
       const hasPresetChoices = presets.length > 0 && !initial.presetsError
       const presetMissing = Boolean(managerPreset) && !presets.some((preset) => preset.id === managerPreset)
-      const defaultModelText = initial.defaultModel
-        ? `${initial.defaultModel.provider} / ${initial.defaultModel.model}`
-        : t('settings.defaultModelUnavailable')
+      const defaultModelText = initial.defaultModel ? `${initial.defaultModel.provider} / ${initial.defaultModel.model}` : ''
+      const providers = Array.isArray(initial.providers) ? initial.providers : []
+      const selectedProvider = providers.find((provider) => provider.id === summaryProvider) ?? null
+      const selectedProviderModels = Array.isArray(selectedProvider?.models) ? selectedProvider.models : []
+      const providerMissing = Boolean(summaryProvider) && !selectedProvider
+      const modelMissing = Boolean(summaryModel) && !selectedProviderModels.some((model) => model.id === summaryModel)
 
       function submit() {
         if (busy || invalid) return
@@ -1536,6 +1542,8 @@ window.__ModuleLoader__.load({
           showMergeClues: showClues,
           dataDir: dataDir.trim(),
           managerPreset: managerPreset.trim(),
+          summaryProvider: summaryProvider.trim(),
+          summaryModel: summaryProvider.trim() ? summaryModel.trim() : '',
           customPrompt: customPrompt.trim(),
         })
       }
@@ -1606,9 +1614,51 @@ window.__ModuleLoader__.load({
           !hasPresetChoices ? h('span', { className: initial.presetsError ? 'mj-field-error' : 'mj-hint' }, t(initial.presetsError ? 'settings.presetsUnavailable' : 'settings.presetsEmpty')) : null,
           h('span', { className: 'mj-hint' }, t('settings.managerPresetHint')))),
       h('div', { className: 'mj-settings-model' },
-        h('strong', null, t('settings.defaultModelLabel')),
-        h('code', null, defaultModelText),
-        h('span', { className: 'mj-hint' }, t('settings.defaultModelHint'))),
+        h('strong', null, t('settings.summaryModelLabel')),
+        h('div', { className: 'mj-settings-grid' },
+          h('div', { className: 'mj-field' },
+            h('label', { className: 'mj-field-label', htmlFor: 'mj-summary-provider' }, h('span', null, t('settings.summaryProvider'))),
+            h('select', {
+              id: 'mj-summary-provider', value: summaryProvider, disabled: busy,
+              onChange: (event) => {
+                const next = event.target.value
+                setSummaryProvider(next)
+                if (!next) {
+                  setSummaryModel('')
+                  return
+                }
+                const info = providers.find((provider) => provider.id === next)
+                const models = Array.isArray(info?.models) ? info.models : []
+                setSummaryModel(models.length === 1 ? models[0].id : '')
+              },
+            },
+            h('option', { value: '' }, initial.defaultModel ? t('settings.summaryFollowDefaultWith', { model: defaultModelText }) : t('settings.summaryFollowDefault')),
+            providers.map((provider) => {
+              const unavailable = Boolean(provider.modelsError) || !Array.isArray(provider.models) || provider.models.length === 0
+              const label = `${provider.name !== provider.id ? `${provider.name} · ${provider.id}` : provider.id}${unavailable ? ` · ${t('settings.providerUnavailable')}` : ''}`
+              return h('option', {
+                key: provider.id, value: provider.id, disabled: unavailable && provider.id !== summaryProvider,
+              }, label)
+            }),
+            providerMissing ? h('option', { value: summaryProvider }, `${summaryProvider} · ${t('settings.providerMissing')}`) : null)),
+          h('div', { className: 'mj-field' },
+            h('label', { className: 'mj-field-label', htmlFor: 'mj-summary-model' }, h('span', null, t('settings.summaryModel'))),
+            h('select', {
+              id: 'mj-summary-model', value: summaryProvider ? summaryModel : '__default__', disabled: busy || !summaryProvider,
+              onChange: (event) => setSummaryModel(event.target.value),
+            },
+            !summaryProvider
+              ? h('option', { value: '__default__' }, initial.defaultModel ? `${initial.defaultModel.model} · ${t('settings.followingDshDefault')}` : t('settings.summaryFollowDefault'))
+              : [
+                h('option', { key: '__pick', value: '' }, t('settings.summaryPickModel')),
+                ...selectedProviderModels.map((model) => h('option', { key: model.id, value: model.id },
+                  model.name !== model.id ? `${model.name} · ${model.id}` : model.id)),
+                modelMissing && summaryModel ? h('option', { key: '__missing', value: summaryModel }, `${summaryModel} · ${t('settings.modelMissing')}`) : null,
+              ]))),
+        summaryIncomplete ? h('div', { className: 'mj-field-error', role: 'alert' }, t('settings.summaryIncomplete')) : null,
+        h('span', { className: 'mj-hint' }, t('settings.summaryModelHint')),
+        providers.length === 0 && !initial.providersError ? h('span', { className: 'mj-hint' }, t('settings.providersEmpty')) : null,
+        initial.providersError ? h('span', { className: 'mj-field-error' }, t('settings.providersUnavailable')) : null),
       h('div', { className: 'mj-field' },
         h('label', { className: 'mj-field-label', htmlFor: 'mj-setting-prompt' },
           h('span', null, t('settings.customPrompt')),
