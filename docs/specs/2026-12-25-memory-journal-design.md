@@ -186,3 +186,12 @@ memory-journal/
 - **Bridge。** 新增 `settings` 与 `save-settings` 两个同源 POST 路由；`state` 响应附带规范化后的 settings 视图；`SETTINGS_UNAVAILABLE` → 503、`SETTINGS_REJECTED` → 409。
 - **弹窗可读性。** 实测透明自定义主题下 `bg-overlay` 太透明、主按钮前景与背景同色；`.mj-dialog` 改用 `bg-layer-1` 加 `backdrop-filter`，`.mj-btn-primary` 使用标签色与表面填充加 brand 边框/描边。实际在 DSH 桌面窗把阈值 45→46 保存，页脚变 46%，重开设置仍为 46%，再改回 45% 并确认生效。
 - **中文注释文档。** 新增 `docs/中文注释文档.md`，包含架构图、全部模块和数据结构、关键函数与流程、测试地图、二次开发约定与调试 FAQ；README 增加链接并更新设置章节和“目前不做的事”。
+
+## 第五轮补充（2026-12-25 深夜）
+
+用户贴出 DSH 已导入的模型 API 提供方列表（DeepSeek Account、DeepSeek API、xing、mygo、ja 等）和插件里误做的 Agent 预设下拉，指出插件应像 DSH 提供方设置那样列出已导入的模型 API，或直接复用 DSH 已导入提供方。
+
+- **澄清两类“代理”。** 原有 `managerPreset` 只是“谁有权限整理记忆”的 Agent 预设门禁，与模型 API 无关；在页内明确改标为“整理权限：限定 DSH Agent 预设（可选）”，并说明不用于总结。
+- **历史总结模型选择。** 新增配置字段 `summaryProvider`、`summaryModel`（成对，默认都空 = 跟随 DSH 当前默认模型）。设置面板读取 `ctx.get('llm').listProviders()` 和逐提供方的 `llm.listModels(provider)`（并行，每项 3.5s 超时），提供方下拉第一项为跟随 DSH 默认模型，其后是 DSH 实际已注册/已导入的提供方；模型下拉展示该提供方当前可用模型，单一模型自动选中、多模型需手动选，取不到目录/没有模型的提供方标注“模型列表不可用”并置灰。插件不读取或返回任何 API key。
+- **运行时。** `resolveSummarySelection(settings, fallback)` 决定历史总结的 provider/model：有已保存的成对覆盖就用它，否则用 `agentDefaultModel.currentSelection()`；两条路径仍经宿主 `llm.stream`。本机实测下拉列出 DeepSeek Account、DeepSeek API、xing、mygo、ja、WorkBuddy 及其 modlens 变体等；选择 xing 时自动带出 GPT-6.1 Sol / gpt-6.1-sol，保存后重开设置仍为 xing/gpt-6.1-sol，随后已恢复为“跟随 DSH 默认模型（workbuddy / deepseek-v4.1-flash）”并确认。
+- 全量测试 **102/102 通过**；真实历史会话未为了验证而调用付费模型（单元测试用假模型验证 provider/model 传参）。

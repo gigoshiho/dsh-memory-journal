@@ -84,3 +84,12 @@ test('bad model output and a missing model fail clearly without adding a card', 
   const empty = await setup(t)
   await assert.rejects(empty.history.summarize('missing'), (error) => error.code === 'SUMMARY_FAILED')
 })
+
+test('history summarization calls the explicitly selected imported provider and model', async (t) => {
+  const { store, history, calls } = await setup(t, { selection: { provider: 'xing', model: 'gpt-6.1-sol' } })
+  await history.summarize('s2')
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].provider, 'xing')
+  assert.equal(calls[0].model, 'gpt-6.1-sol')
+  assert.equal((await store.getSnapshot()).cards.find((card) => card.id === 'session:s2').title, '历史整理')
+})
