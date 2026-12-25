@@ -177,3 +177,12 @@ memory-journal/
 - **删除记忆。** 单卡删除移除该会话的 observation；主题卡删除移除主题及其所有成员来源的 observation。只动插件的记忆文件，原会话日志完全不变；`deletedSessions` 记录删除时间，使这些会话不再出现在历史总结候选里；同时清理引用被删卡/组的 selections 与 pending。重新记录同一会话会移除删除标记。
 - **来源会话跳转。** 主题卡展开来源、对话记忆详情里的每个来源有“打开原会话”；单卡也有入口。客户端调用 `uiWorkspace.openSession(sessionId)` 跳回原会话。
 - **历史会话总结。** 顶部入口打开可勾选列表，只显示没有记忆（且未删除）的普通历史会话，最多 100 个，支持全选/取消全选。每个选中会话由用户明确发起一次默认模型调用：桌面 Host 用 `sessionQuery.readSession` 读取该会话的 own events（rewind 从 inheritedEventCount 之后；过滤子代理/侧聊；只取 user/message 与 assistant/message 文本，工具内容忽略），用默认模型生成 title/summary/tags JSON，由 store 写为该会话唯一原始印象。前端串行请求显示进度，每个最多等 120 秒；单个失败列出原因，其余继续；不会后台自动总结。
+
+## 第四轮补充（2026-12-25 深夜）
+
+用户看到实际界面后要求：写一份中文注释文档；把全部设置做成插件页内可直接调整的入口，原“去插件页设置”按钮改名为“设置”。
+
+- **页内设置。** 侧栏手账页顶部按钮改为“设置”，点击打开 `SettingsDialog`：相似阈值（滑块 + 数字百分比，整数 5–95，保存为 0.05–0.95）、显示合并线索开关、记忆数据目录、记忆管理代理预设 id、自定义提示词（≤4000 字 + 计数）。`src/settings.js` 的 `validateSettingsPatch` 逐项校验，`createSettingsGateway.save` 通过 DSH `configEditor.edit(ctx.fiber.entry, current => ({...current, ...patch}))` 写回原生插件配置；保存后 Loader 正常重载本插件，store、prompt、manager tracker、history 与 bridge 全部用新配置重建。原生插件设置页仍读写同一份配置。
+- **Bridge。** 新增 `settings` 与 `save-settings` 两个同源 POST 路由；`state` 响应附带规范化后的 settings 视图；`SETTINGS_UNAVAILABLE` → 503、`SETTINGS_REJECTED` → 409。
+- **弹窗可读性。** 实测透明自定义主题下 `bg-overlay` 太透明、主按钮前景与背景同色；`.mj-dialog` 改用 `bg-layer-1` 加 `backdrop-filter`，`.mj-btn-primary` 使用标签色与表面填充加 brand 边框/描边。实际在 DSH 桌面窗把阈值 45→46 保存，页脚变 46%，重开设置仍为 46%，再改回 45% 并确认生效。
+- **中文注释文档。** 新增 `docs/中文注释文档.md`，包含架构图、全部模块和数据结构、关键函数与流程、测试地图、二次开发约定与调试 FAQ；README 增加链接并更新设置章节和“目前不做的事”。
