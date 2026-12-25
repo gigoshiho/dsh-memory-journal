@@ -1,0 +1,9 @@
+- insert:
+    - id: memory-journal
+      name: '@local/dsh-memory-journal'
+      config:
+        similarityThreshold: 0.45
+        showMergeClues: true
+        dataDir: ''
+        managerPreset: ''
+        customPrompt: ''

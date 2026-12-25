@@ -1,0 +1,51 @@
+{
+  "name": "@local/dsh-memory-journal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first memory journal for DSH: one impression per session, user-approved merging, a reading catalog, and a separate folder for the assistant's own notes.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gigoshiho/dsh-memory-journal.git"
+  },
+  "homepage": "https://github.com/gigoshiho/dsh-memory-journal#readme",
+  "bugs": {
+    "url": "https://github.com/gigoshiho/dsh-memory-journal/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --test-isolation=none tests/*.test.js"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  }
+}

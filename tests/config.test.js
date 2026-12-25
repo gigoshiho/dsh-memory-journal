@@ -1,0 +1,57 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Config, normalizeConfig, loadSchemastery } from '../src/config.js'
+import { Config as ExportedConfig } from '../index.js'
+import { composeMemoryPrompt } from '../src/prompt.js'
+
+test('plugin Config schema provides defaults for the DSH settings form', () => {
+  assert.equal(typeof Config, 'function')
+  assert.equal(ExportedConfig, Config)
+  const defaults = Config({})
+  assert.deepEqual(defaults, {
+    similarityThreshold: 0.45,
+    showMergeClues: true,
+    dataDir: '',
+    managerPreset: '',
+    customPrompt: '',
+  })
+})
+
+test('plugin Config schema accepts the three user-facing settings', () => {
+  const value = Config({ similarityThreshold: 0.6, showMergeClues: false, dataDir: 'C:\\memory', managerPreset: 'memory-keeper', customPrompt: '多记设计取舍' })
+  assert.equal(value.similarityThreshold, 0.6)
+  assert.equal(value.showMergeClues, false)
+  assert.equal(value.dataDir, 'C:\\memory')
+  assert.equal(value.managerPreset, 'memory-keeper')
+  assert.equal(value.customPrompt, '多记设计取舍')
+  assert.throws(() => Config({ similarityThreshold: 2 }), /0\.95|\$\.similarityThreshold/)
+  assert.throws(() => Config({ similarityThreshold: 0.01 }), /0\.05|\$\.similarityThreshold/)
+})
+
+test('normalizeConfig clamps threshold and trims dataDir', () => {
+  assert.deepEqual(normalizeConfig({ similarityThreshold: 2, dataDir: '  C:\\memory  ' }), {
+    similarityThreshold: 0.95,
+    showMergeClues: true,
+    dataDir: 'C:\\memory',
+    managerPreset: '',
+    customPrompt: '',
+  })
+  assert.equal(normalizeConfig({ similarityThreshold: -1 }).similarityThreshold, 0.05)
+  assert.equal(normalizeConfig({ similarityThreshold: Number.NaN }).similarityThreshold, 0.45)
+  assert.equal(normalizeConfig({ showMergeClues: false }).showMergeClues, false)
+  assert.equal(normalizeConfig().dataDir, '')
+  assert.equal(normalizeConfig({ managerPreset: '  memory-keeper  ' }).managerPreset, 'memory-keeper')
+  assert.equal(normalizeConfig({ customPrompt: '  多记设计取舍  ' }).customPrompt, '多记设计取舍')
+  assert.ok(composeMemoryPrompt('多记设计取舍').includes('多记设计取舍'))
+  assert.equal(composeMemoryPrompt(''), composeMemoryPrompt(''))
+})
+
+test('schemastery loads without relying on DSH_* environment variables', () => {
+  const z = loadSchemastery({}, {
+    execPath: process.execPath,
+    resourcesPath: undefined,
+    homedir: process.env.USERPROFILE || process.env.HOME,
+  })
+  assert.equal(typeof z.object, 'function')
+  assert.equal(typeof z.number, 'function')
+})
