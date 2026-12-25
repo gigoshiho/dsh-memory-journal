@@ -22,7 +22,8 @@ function describePresets(presets) {
       broken: typeof preset.broken === 'string' && preset.broken.trim() ? preset.broken.trim().slice(0, 300) : null,
       order: Number.isFinite(preset.order) ? preset.order : 0,
     }))
-    .sort((left, right) => left.order - right.order || left.name.localeCompare(right.name))
+    .sort((left, right) => Number(Boolean(left.broken)) - Number(Boolean(right.broken))
+      || left.order - right.order || left.name.localeCompare(right.name))
 }
 
 /**
