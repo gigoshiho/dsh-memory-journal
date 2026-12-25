@@ -241,6 +241,7 @@ window.__ModuleLoader__.load({
       'settings.presetBroken': '当前不可用',
       'settings.presetMissing': '不在当前 DSH 预设列表中',
       'settings.presetsUnavailable': '暂时读不到 DSH 已导入的预设列表，已回退为手动填写 id；刷新页面后可重试。',
+      'settings.presetsEmpty': 'DSH 目前还没有列出任何 Agent 预设；可以留空使用当前对话代理，或手动填写预设 id。',
       'settings.defaultModelLabel': '历史会话总结模型（跟随 DSH）',
       'settings.defaultModelUnavailable': '尚未取得 DSH 当前默认模型',
       'settings.defaultModelHint': '总结历史会话时直接调用 DSH 当前的默认模型；已导入的模型提供方和密钥由 DSH 统一管理，本插件不另存 API 密钥。要换模型，请到 DSH 的模型设置里切换默认模型。',
@@ -486,6 +487,7 @@ window.__ModuleLoader__.load({
       'settings.presetBroken': 'currently unavailable',
       'settings.presetMissing': 'not in the current DSH preset list',
       'settings.presetsUnavailable': 'The imported DSH preset list could not be read, so manual id entry is shown instead. Refresh and try again.',
+      'settings.presetsEmpty': 'DSH does not list any Agent presets yet. Leave empty to use the current conversation agent, or enter a preset id manually.',
       'settings.defaultModelLabel': 'History summary model (follows DSH)',
       'settings.defaultModelUnavailable': 'DSH has not provided a current default model yet',
       'settings.defaultModelHint': 'Summarizing past sessions calls DSH’s current default model directly. Imported providers and API keys stay managed by DSH; this plugin stores no API key. To change models, switch the default model in DSH’s model settings.',
@@ -1498,6 +1500,12 @@ window.__ModuleLoader__.load({
       const rangeValue = Number.isFinite(parsedThreshold) ? Math.min(95, Math.max(5, Math.round(parsedThreshold))) : 45
       const promptTooLong = customPrompt.length > 4000
       const invalid = !thresholdValid || promptTooLong
+      const presets = Array.isArray(initial.presets) ? initial.presets : []
+      const hasPresetChoices = presets.length > 0 && !initial.presetsError
+      const presetMissing = Boolean(managerPreset) && !presets.some((preset) => preset.id === managerPreset)
+      const defaultModelText = initial.defaultModel
+        ? `${initial.defaultModel.provider} / ${initial.defaultModel.model}`
+        : t('settings.defaultModelUnavailable')
 
       function submit() {
         if (busy || invalid) return
@@ -1559,12 +1567,26 @@ window.__ModuleLoader__.load({
           h('span', { className: 'mj-hint' }, t('settings.dataDirHint'))),
         h('div', { className: 'mj-field' },
           h('label', { className: 'mj-field-label', htmlFor: 'mj-setting-manager' }, h('span', null, t('settings.managerPreset'))),
-          h('input', {
-            id: 'mj-setting-manager', type: 'text', value: managerPreset, disabled: busy, maxLength: 200, spellCheck: false,
-            placeholder: t('settings.managerPresetPlaceholder'), autoComplete: 'off',
+          hasPresetChoices ? h('select', {
+            id: 'mj-setting-manager', value: managerPreset, disabled: busy,
             onChange: (event) => setManagerPreset(event.target.value),
-          }),
+          },
+          h('option', { value: '' }, t('settings.managerPresetPlaceholder')),
+          presets.map((preset) => h('option', {
+            key: preset.id, value: preset.id, disabled: Boolean(preset.broken) && preset.id !== managerPreset,
+          }, `${preset.name !== preset.id ? `${preset.name} · ${preset.id}` : preset.id}${preset.broken ? ` · ${t('settings.presetBroken')}` : ''}`)),
+          presetMissing ? h('option', { value: managerPreset }, `${managerPreset} · ${t('settings.presetMissing')}`) : null)
+            : h('input', {
+              id: 'mj-setting-manager', type: 'text', value: managerPreset, disabled: busy, maxLength: 200, spellCheck: false,
+              placeholder: t('settings.managerPresetPlaceholder'), autoComplete: 'off',
+              onChange: (event) => setManagerPreset(event.target.value),
+            }),
+          !hasPresetChoices ? h('span', { className: initial.presetsError ? 'mj-field-error' : 'mj-hint' }, t(initial.presetsError ? 'settings.presetsUnavailable' : 'settings.presetsEmpty')) : null,
           h('span', { className: 'mj-hint' }, t('settings.managerPresetHint')))),
+      h('div', { className: 'mj-settings-model' },
+        h('strong', null, t('settings.defaultModelLabel')),
+        h('code', null, defaultModelText),
+        h('span', { className: 'mj-hint' }, t('settings.defaultModelHint'))),
       h('div', { className: 'mj-field' },
         h('label', { className: 'mj-field-label', htmlFor: 'mj-setting-prompt' },
           h('span', null, t('settings.customPrompt')),
