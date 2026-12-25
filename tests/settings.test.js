@@ -17,6 +17,8 @@ test('settings patch accepts valid values, trims text, and keeps the percent val
     dataDir: '  C:\\Memory  ', managerPreset: '  memory-keeper ', customPrompt: '  多记设计取舍。  ',
   }), { dataDir: 'C:\\Memory', managerPreset: 'memory-keeper', customPrompt: '多记设计取舍。' })
   assert.equal(validateSettingsPatch({ similarityThreshold: 0.455 }).similarityThreshold, 0.46)
+  assert.deepEqual(validateSettingsPatch({ summaryProvider: ' xing ', summaryModel: ' xing-model ' }), { summaryProvider: 'xing', summaryModel: 'xing-model' })
+  assert.deepEqual(validateSettingsPatch({ summaryProvider: '', summaryModel: '' }), { summaryProvider: '', summaryModel: '' })
 })
 
 test('settings patch rejects unknown, missing, out-of-range, and mistyped values', () => {
@@ -24,6 +26,10 @@ test('settings patch rejects unknown, missing, out-of-range, and mistyped values
     null, [], {}, { unknown: 1 }, { similarityThreshold: 0.04 }, { similarityThreshold: 0.96 }, { similarityThreshold: '45' },
     { similarityThreshold: Number.NaN }, { showMergeClues: 'false' }, { dataDir: 5 }, { managerPreset: [] },
     { customPrompt: 'a'.repeat(4001) },
+    { summaryProvider: 'xing' }, { summaryModel: 'xing-model' },
+    { summaryProvider: 5, summaryModel: 'xing-model' }, { summaryProvider: 'xing', summaryModel: [] },
+    { summaryProvider: 'xing', summaryModel: '' }, { summaryProvider: '', summaryModel: 'xing-model' },
+    { summaryProvider: 'p'.repeat(201), summaryModel: 'm' }, { summaryProvider: 'xing', summaryModel: 'm'.repeat(241) },
   ]
   for (const input of bad) assert.throws(() => validateSettingsPatch(input), (error) => error.code === 'INVALID_INPUT')
 })
@@ -74,6 +80,15 @@ test('settings page view lists imported DSH agent presets and the current DSH de
         }
       }
       if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'deepseek', model: 'deepseek-chat' }) }
+      if (name === 'llm') {
+        return {
+          listProviders: () => [{ id: 'xing', name: 'Xing API' }, { id: 'broken', name: 'Broken API' }],
+          listModels: async (provider) => {
+            if (provider === 'broken') throw new Error('catalog offline')
+            return [{ provider, id: 'xing-model', name: 'Xing model' }]
+          },
+        }
+      }
       return undefined
     },
   }
@@ -85,6 +100,11 @@ test('settings page view lists imported DSH agent presets and the current DSH de
   assert.equal(page.presets[2].broken, 'missing plugin')
   assert.deepEqual(page.defaultModel, { provider: 'deepseek', model: 'deepseek-chat' })
   assert.equal(page.presetsError, null)
+  assert.deepEqual(page.providers.map((provider) => provider.id), ['broken', 'xing'])
+  assert.deepEqual(page.providers.find((provider) => provider.id === 'xing').models.map((model) => model.id), ['xing-model'])
+  assert.match(page.providers.find((provider) => provider.id === 'broken').modelsError, /catalog offline/)
+  assert.equal(page.providers.find((provider) => provider.id === 'broken').models.length, 0)
+  assert.equal(page.providersError, null)
 })
 
 test('settings page view falls back cleanly when DSH registries are unavailable', async () => {
@@ -98,6 +118,8 @@ test('settings page view falls back cleanly when DSH registries are unavailable'
   assert.deepEqual(page.presets, [])
   assert.match(page.presetsError, /registry offline/)
   assert.equal(page.defaultModel, null)
+  assert.deepEqual(page.providers, [])
+  assert.ok(page.providersError)
   const missing = await createSettingsGateway({ ctx: {}, settings: { ...DEFAULT_CONFIG } }).readPage()
   assert.deepEqual(missing.presets, [])
   assert.ok(missing.presetsError)
