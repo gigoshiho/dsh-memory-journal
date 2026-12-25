@@ -132,6 +132,7 @@ node --test --test-isolation=none tests/*.test.js
 - 已针对运行中的 DSH `0.3.0-rc.4`（Desktop，`desktop` profile）声明 `engines.dsh: ^0.3.0-rc.4`。安装时通过插件管理器的本地目录安装这个项目，或由 Harness 调用 `plugin_manager install_bundle`；不要手写 profile 的 `package.json` 或 `cordis.patch.yml`。
 - 只用了 `--dsw-alias-*` 主题变量；不导入任何 Harness Client 包。卸载插件不会删除记忆。
 - 代码地图、数据字段、权限边界和每个关键函数的中文说明见 [中文注释文档](docs/中文注释文档.md)。
+- 本机的自动同步脚本、日志与部署密钥只放在已被 `.gitignore` 忽略的 `.ops/` 中，不随仓库发布；公开源码不包含任何真实记忆数据、会话内容或凭据。
 
 ## 源码仓库
 
