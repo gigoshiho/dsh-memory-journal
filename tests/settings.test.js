@@ -60,3 +60,45 @@ test('settings gateway fails clearly without configEditor and wraps loader rejec
   }
   await assert.rejects(createSettingsGateway({ ctx, settings }).save({ customPrompt: '测试' }), (error) => error.code === 'SETTINGS_REJECTED' && error.message.includes('higher layer overrides'))
 })
+
+test('settings page view lists imported DSH agent presets and the current DSH default model', async () => {
+  const ctx = {
+    get(name) {
+      if (name === 'agentPresets') {
+        return {
+          list: async () => [
+            { id: 'chat', name: '聊天代理', description: '日常对话', order: 2 },
+            { id: 'keeper', name: '记忆整理', description: '专门整理记忆', order: 1 },
+            { id: 'broken-one', broken: 'missing plugin' },
+          ],
+        }
+      }
+      if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'deepseek', model: 'deepseek-chat' }) }
+      return undefined
+    },
+  }
+  const settings = { ...DEFAULT_CONFIG, managerPreset: 'keeper' }
+  const page = await createSettingsGateway({ ctx, settings }).readPage()
+  assert.equal(page.managerPreset, 'keeper')
+  assert.deepEqual(page.presets.map((preset) => preset.id), ['keeper', 'chat', 'broken-one'])
+  assert.equal(page.presets[0].name, '记忆整理')
+  assert.equal(page.presets[2].broken, 'missing plugin')
+  assert.deepEqual(page.defaultModel, { provider: 'deepseek', model: 'deepseek-chat' })
+  assert.equal(page.presetsError, null)
+})
+
+test('settings page view falls back cleanly when DSH registries are unavailable', async () => {
+  const failing = {
+    get(name) {
+      if (name === 'agentPresets') return { list: async () => { throw new Error('registry offline') } }
+      return undefined
+    },
+  }
+  const page = await createSettingsGateway({ ctx: failing, settings: { ...DEFAULT_CONFIG } }).readPage()
+  assert.deepEqual(page.presets, [])
+  assert.match(page.presetsError, /registry offline/)
+  assert.equal(page.defaultModel, null)
+  const missing = await createSettingsGateway({ ctx: {}, settings: { ...DEFAULT_CONFIG } }).readPage()
+  assert.deepEqual(missing.presets, [])
+  assert.ok(missing.presetsError)
+})

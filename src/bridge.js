@@ -116,14 +116,15 @@ function authError(status) {
 export function createBridgeRoutes(store, options) {
   const history = options?.history
   const settings = options?.settings
+  const readSettingsView = async () => (typeof settings?.readPage === 'function' ? settings.readPage() : settings?.read?.())
   const LARGE_ROUTES = new Set(['import', 'import-preview'])
   const actions = {
     state: async (body) => {
       const snapshot = await store.getSnapshot(body.sessionId)
-      return settings ? { ...snapshot, settings: settings.read() } : snapshot
+      return settings ? { ...snapshot, settings: await readSettingsView() } : snapshot
     },
     ...(settings ? {
-      settings: async () => settings.read(),
+      settings: async () => readSettingsView(),
       'save-settings': async (body) => settings.save(body.settings),
     } : {}),
     'preview-merge': async (body) => store.previewMerge({

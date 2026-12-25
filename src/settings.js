@@ -11,6 +11,20 @@ export function settingsView(settings) {
   return { ...normalizeConfig(settings) }
 }
 
+function describePresets(presets) {
+  if (!Array.isArray(presets)) return []
+  return presets
+    .filter((preset) => preset && typeof preset.id === 'string' && preset.id.trim())
+    .map((preset) => ({
+      id: preset.id.trim(),
+      name: typeof preset.name === 'string' && preset.name.trim() ? preset.name.trim() : preset.id.trim(),
+      description: typeof preset.description === 'string' ? preset.description.trim().slice(0, 300) : '',
+      broken: typeof preset.broken === 'string' && preset.broken.trim() ? preset.broken.trim().slice(0, 300) : null,
+      order: Number.isFinite(preset.order) ? preset.order : 0,
+    }))
+    .sort((left, right) => left.order - right.order || left.name.localeCompare(right.name))
+}
+
 /**
  * Validate the partial settings patch sent by the plugin page. The native DSH
  * settings form and this in-page dialog both write the same plugin config.
@@ -69,6 +83,35 @@ export function createSettingsGateway({ ctx, settings }) {
   return {
     read() {
       return settingsView(settings)
+    },
+    /**
+     * Settings for the in-page dialog plus live DSH options. Presets are read
+     * from DSH's own registry, so users pick an imported preset instead of
+     * typing ids; history summarization keeps using DSH's current default
+     * model and never asks this plugin for another API key.
+     */
+    async readPage() {
+      let presets = []
+      let presetsError = null
+      try {
+        const registry = ctx?.get?.('agentPresets')
+        if (registry && typeof registry.list === 'function') {
+          presets = describePresets(await registry.list())
+        } else {
+          presetsError = 'DSH preset registry is unavailable'
+        }
+      } catch (error) {
+        presetsError = error?.message ?? String(error)
+      }
+      let defaultModel = null
+      try {
+        const selection = ctx?.get?.('agentDefaultModel')?.currentSelection?.()
+        if (selection && typeof selection.provider === 'string' && selection.provider
+          && typeof selection.model === 'string' && selection.model) {
+          defaultModel = { provider: selection.provider, model: selection.model }
+        }
+      } catch {}
+      return { ...settingsView(settings), presets, presetsError, defaultModel }
     },
     async save(patch) {
       const validated = validateSettingsPatch(patch)
