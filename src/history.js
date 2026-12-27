@@ -25,7 +25,7 @@ export function extractTranscript(log) {
   return `${transcript.slice(0, 11000)}\n\n[中间部分过长，已省略]\n\n${transcript.slice(-4500)}`
 }
 
-function parseSummary(raw, fallbackTitle) {
+function parseSummary(raw, fallbackTitle, defaultTitle = '历史会话记忆') {
   let text = String(raw ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
   const start = text.indexOf('{')
   const end = text.lastIndexOf('}')
@@ -39,7 +39,7 @@ function parseSummary(raw, fallbackTitle) {
   let title
   let summary
   try {
-    title = cleanTitle((typeof data.title === 'string' && data.title.trim() ? data.title.trim() : fallbackTitle || '历史会话记忆').slice(0, 120))
+    title = cleanTitle((typeof data.title === 'string' && data.title.trim() ? data.title.trim() : fallbackTitle || defaultTitle).slice(0, 120))
     summary = cleanSummary(rawSummary.slice(0, 2000))
   } catch (error) {
     throw new JournalError('SUMMARY_FAILED', `模型摘要不符合记忆格式：${error.message}`)
@@ -91,13 +91,17 @@ export function createHistoryService({ store, getSessionQuery, getLlm, getModelS
     return { sessions, total: eligible.length, truncated: Math.max(0, eligible.length - chosen.length) }
   }
 
-  async function summarize(sessionId) {
+  async function summarize(sessionId, options = {}) {
     if (typeof sessionId !== 'string' || !sessionId) throw new JournalError('INVALID_INPUT', 'sessionId 无效')
     const query = getSessionQuery()
     if (!query || typeof query.readSession !== 'function') throw unavailable('会话读取服务尚未就绪')
     const coverage = await store.getMemoryCoverage()
-    if (coverage.sessionIds.includes(sessionId)) throw new JournalError('INVALID_INPUT', '这个会话已经有原始印象了')
-    if (coverage.deletedSessionIds.includes(sessionId)) throw new JournalError('INVALID_INPUT', '这个会话的记忆已被删除；如要恢复，请从备份导入')
+    const existed = coverage.sessionIds.includes(sessionId)
+    const allowExisting = options?.allowExisting === true
+    const allowDeleted = options?.allowDeleted === true
+    const currentMode = options?.current === true
+    if (!allowExisting && existed) throw new JournalError('INVALID_INPUT', '这个会话已经有原始印象了')
+    if (!allowDeleted && coverage.deletedSessionIds.includes(sessionId)) throw new JournalError('INVALID_INPUT', '这个会话的记忆已被删除；如要恢复，请从备份导入')
     const log = await query.readSession(sessionId)
     const header = log?.session ?? log?.header ?? {}
     if (header.origin === 'subagent' || header.origin === 'side') throw new JournalError('INVALID_INPUT', '子代理和侧聊不进入记忆')
@@ -106,7 +110,7 @@ export function createHistoryService({ store, getSessionQuery, getLlm, getModelS
     const llm = getLlm()
     const selection = getModelSelection()
     if (!llm || typeof llm.stream !== 'function' || !selection?.provider || !selection?.model) {
-      throw unavailable('当前没有可用的默认模型，无法总结历史会话')
+      throw unavailable('当前没有可用的模型，无法总结会话')
     }
     const fallbackTitle = titleFromLog(log)
     const extra = String(customPrompt ?? '').trim().slice(0, 4000)
@@ -139,10 +143,14 @@ export function createHistoryService({ store, getSessionQuery, getLlm, getModelS
       if (error instanceof JournalError) throw error
       throw new JournalError('SUMMARY_FAILED', `调用模型总结失败：${error?.message ?? error}`)
     }
-    const draft = parseSummary(raw, fallbackTitle)
+    const draft = parseSummary(raw, fallbackTitle, currentMode ? '当前会话记忆' : '历史会话记忆')
     const saved = await store.recordObservation(sessionId, draft)
-    return { sessionId, cardId: `session:${sessionId}`, title: saved.observation.title }
+    return { sessionId, cardId: `session:${sessionId}`, title: saved.observation.title, updated: existed }
   }
 
-  return { list, summarize }
+  async function summarizeCurrent(sessionId) {
+    return summarize(sessionId, { allowExisting: true, allowDeleted: true, current: true })
+  }
+
+  return { list, summarize, summarizeCurrent }
 }

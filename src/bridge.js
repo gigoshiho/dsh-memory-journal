@@ -152,6 +152,7 @@ export function createBridgeRoutes(store, options) {
     ...(history ? {
       'history-list': async () => history.list(),
       'summarize-session': async (body) => history.summarize(body.sessionId),
+      'summarize-current': async (body) => history.summarizeCurrent(body.sessionId),
     } : {}),
   }
 
