@@ -202,3 +202,11 @@ memory-journal/
 - **入口。** 输入栏工具行的 “记忆” 菜单底部、“查看全部记忆”上方新增常驻选项 “✦ 总结当前会话”（`MemoryMenu.summarizeCurrentSession`）。菜单加载中/失败时不可用；点击后锁住菜单和触发器直到调用结束，成功显示 `picker.summaryDone` 并刷新卡片列表。
 - **后端。** 新 Bridge 路由 `POST summarize-current {sessionId}` → `history.summarizeCurrent(sessionId)`；内部 `summarize(sessionId,{allowExisting:true,allowDeleted:true,current:true})` 复用历史总结的日志读取、摘要规范化与模型调用路径，但允许原位更新已有印象或重建用户明确删除的当前会话记忆；历史模式仍拒绝已有/已删除，两者都拒绝子代理/侧聊。返回 `{sessionId, cardId, title, updated}`。总结使用设置选定的 DSH 已导入模型/默认模型和自定义提示词，且**不会自动勾选给当前会话查看**。若来源属于合并主题，仅原始印象更新并让主题标记来源有新总结，主题仍需用户确认刷新。
 - **验证。** 历史测试新增当前会话原位更新/重建、历史模式拒绝与子代理拒绝；Bridge 测试新增 `summarize-current` 路由；客户端静态测试固定该选项与翻译键。全量 **105/105 通过**；在 DSH 桌面窗口通过无障碍树确认菜单出现“总结当前会话”和提示文案，随后关闭，未点击触发真实模型调用以避免意外消耗。
+
+## 第八轮补充（2026-12-27 下午）：适配 DSH 0.4.0-rc.1
+
+运行中的 DSH Desktop 已从 `0.3.0-rc.4` 升级到 `0.4.0-rc.1`，插件包因 `engines.dsh: ^0.3.0-rc.4` 被拒绝（`incompatible-version`），`include:memory-journal` 条目没有组成。核对安装版升级指南 `v0.3.0-rc.4` 至 `v0.4.0-alpha.3`（含 `agent-loop-create`、`auxiliary-models`、`tool-registry-selector` 等相关条目）：插件不调用已移除的 `agentLoop.create`、不使用被移除的 `agent-tool-presentation`，仍通过宿主 `llm.stream`/`sessionQuery`/`agentPresets`/`configEditor` 以及现有 Slots；辅助模型设置变化不影响插件自己选择的 provider/model。
+
+- 将 `package.json` 的 `engines.dsh` 从 `^0.3.0-rc.4` 更新为 `^0.4.0-rc.1`，通过插件管理器重新启用 `@local/dsh-memory-journal`，返回 `application: applied` 且无警告。
+- 在 DSH `0.4.0-rc.1` Desktop 实际确认：`include:memory-journal` 配置 schema 的七个字段可读取；`memory_recall` 工具恢复并仍默认不启用任何记忆；`conversation.input.left` 的 `memory-journal.picker` 仍为 active；侧栏“记忆手账”页面正常渲染；页内设置打开、已导入模型提供方下拉（DeepSeek Account、xing、mygo、ja、WorkBuddy 等）正常列出；输入栏“记忆”菜单及“总结当前会话”“查看全部记忆”正常出现。用设置面板把阈值 45%→46% 保存，页脚立即变 46%，随后恢复 45% 并确认生效，证明新版 `configEditor.edit` 重载路径正常。
+- 全量测试 **105/105 通过**；README 与中文注释文档的兼容版本说明同步更新。此次属于清单声明适配，核心业务代码未改动。
