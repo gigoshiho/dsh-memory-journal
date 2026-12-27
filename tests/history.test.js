@@ -24,6 +24,7 @@ async function setup(t, { raw = '{"title":"历史整理","summary":"用户请助
       ],
     },
     s3: { session: { id: 's3' }, inheritedEventCount: 0, events: [{ seq: 0, type: 'user/message', data: { role: 'user', content: [{ type: 'text', text: '一个会话。' }] } }] },
+    sub: { session: { id: 'sub', origin: 'subagent' }, inheritedEventCount: 0, events: [{ seq: 0, type: 'user/message', data: { role: 'user', content: [{ type: 'text', text: '子代理的内容。' }] } }] },
   }
   const calls = []
   const llm = {
@@ -92,4 +93,37 @@ test('history summarization calls the explicitly selected imported provider and 
   assert.equal(calls[0].provider, 'xing')
   assert.equal(calls[0].model, 'gpt-6.1-sol')
   assert.equal((await store.getSnapshot()).cards.find((card) => card.id === 'session:s2').title, '历史整理')
+})
+
+test('summarizeCurrent updates the existing impression in place and can recreate an explicitly deleted memory', async (t) => {
+  const { store, history, calls } = await setup(t, { raw: '{"title":"当前整理","summary":"这是最新的当前会话总结。","tags":["当前"]}' })
+  await store.recordObservation('s2', { title: '旧印象', summary: '旧摘要。', tags: ['旧'] })
+  assert.equal((await history.list()).sessions.length, 0)
+  const updated = await history.summarizeCurrent('s2')
+  assert.equal(updated.updated, true)
+  assert.equal(updated.title, '当前整理')
+  let snapshot = await store.getSnapshot()
+  const cards = snapshot.cards.filter((card) => card.id === 'session:s2')
+  assert.equal(cards.length, 1)
+  assert.equal(cards[0].title, '当前整理')
+  assert.match(cards[0].summary, /最新/)
+  assert.equal(calls.length, 1)
+  assert.match(JSON.stringify(calls[0].messages), /请记住我们讨论的设计边界/)
+  await store.deleteCard('session:s2')
+  const recreated = await history.summarizeCurrent('s2')
+  assert.equal(recreated.updated, false)
+  snapshot = await store.getSnapshot()
+  assert.equal(snapshot.cards.filter((card) => card.id === 'session:s2').length, 1)
+  assert.equal((await store.getMemoryCoverage()).deletedSessionIds.includes('s2'), false)
+  assert.equal(calls.length, 2)
+})
+
+test('history summarize still refuses existing or deleted memories while current mode rejects subagent sessions', async (t) => {
+  const { store, history, calls } = await setup(t)
+  await store.recordObservation('s2', { title: '旧', summary: '旧摘要。' })
+  await assert.rejects(history.summarize('s2'), (error) => error.code === 'INVALID_INPUT')
+  await assert.rejects(history.summarizeCurrent('sub'), (error) => error.code === 'INVALID_INPUT')
+  await store.deleteCard('session:s2')
+  await assert.rejects(history.summarize('s2'), (error) => error.code === 'INVALID_INPUT' && /删除/.test(error.message))
+  assert.equal(calls.length, 0)
 })

@@ -163,6 +163,23 @@ test('settings read and save routes go through the validated gateway and state i
   assert.ok(routes.some((route) => route.path === `${PREFIX}/save-settings` && route.auth === 'required'))
 })
 
+test('history routes expose a current-session summary action and delegate to the history service', async (t) => {
+  const { store } = await setup(t)
+  const calls = []
+  const history = {
+    list: async () => ({ sessions: [], total: 0, truncated: 0 }),
+    summarize: async (sessionId) => { calls.push(['history', sessionId]); return { sessionId, title: '历史记忆', updated: false } },
+    summarizeCurrent: async (sessionId) => { calls.push(['current', sessionId]); return { sessionId, title: '当前记忆', updated: true } },
+  }
+  const routes = createBridgeRoutes(store, { history })
+  assert.ok(routes.some((route) => route.path === `${PREFIX}/summarize-current` && route.auth === 'required'))
+  const result = await call(routes, 'summarize-current', { sessionId: 's2' })
+  assert.equal(result.status, 200)
+  assert.equal(result.json.value.updated, true)
+  assert.equal(result.json.value.title, '当前记忆')
+  assert.deepEqual(calls, [['current', 's2']])
+})
+
 test('preview then confirm changes the store, and replay or stale confirmation does nothing', async (t) => {
   const { routes, store } = await setup(t)
   const preview = await call(routes, 'preview-merge', {
