@@ -2352,19 +2352,28 @@ window.__ModuleLoader__.load({
         }, toast.message) : null)
     }
 
-    function MemoryMenu({ t, sessionId, anchor, triggerRef, onClose, openJournal, openSession }) {
+    function MemoryMenu({ t, sessionId, anchor, triggerRef, onClose, openJournal, openSession, onLockChange }) {
       const [snapshot, setSnapshot] = useState(null)
       const [loading, setLoading] = useState(true)
       const [loadError, setLoadError] = useState(null)
       const [reloadToken, setReloadToken] = useState(0)
       const [view, setView] = useState('list')
       const [busy, setBusy] = useState(false)
+      const [summarizing, setSummarizing] = useState(false)
       const [actionError, setActionError] = useState('')
+      const [summaryNotice, setSummaryNotice] = useState('')
       const menuRef = useRef(null)
-      const busyRef = useRef(busy)
+      const locked = busy || summarizing
+      const busyRef = useRef(locked)
       const closeRef = useRef(onClose)
-      busyRef.current = busy
+      busyRef.current = locked
       closeRef.current = onClose
+
+      useEffect(() => {
+        onLockChange?.(locked)
+      }, [locked, onLockChange])
+
+      useEffect(() => () => onLockChange?.(false), [onLockChange])
 
       useEffect(() => {
         const previous = document.activeElement
@@ -2434,7 +2443,7 @@ window.__ModuleLoader__.load({
       const showingDetail = view !== 'list' && activeCard !== null
 
       async function saveSelection(nextIds) {
-        if (busy || !snapshot) return
+        if (busy || summarizing || !snapshot) return
         setBusy(true)
         setActionError('')
         try {
@@ -2448,13 +2457,34 @@ window.__ModuleLoader__.load({
       }
 
       function toggleSelection(cardId, currentlyChecked) {
-        if (busy) return
+        if (busy || summarizing) return
         const nextIds = currentlyChecked ? selectedIds.filter((id) => id !== cardId) : [...selectedIds, cardId]
         if (nextIds.length > MAX_SELECTED_MEMORIES) {
           setActionError(t('picker.limit', { count: MAX_SELECTED_MEMORIES }))
           return
         }
         saveSelection(nextIds)
+      }
+
+      async function summarizeCurrentSession() {
+        if (busy || summarizing || loading || !snapshot) return
+        setSummarizing(true)
+        setActionError('')
+        setSummaryNotice('')
+        try {
+          const result = await api('summarize-current', { sessionId }, 120_000)
+          setView('list')
+          setSummaryNotice(t('picker.summaryDone', { title: result.title }))
+          try {
+            setSnapshot(await api('state', { sessionId }))
+          } catch (error) {
+            setActionError(errorMessage(t, error))
+          }
+        } catch (error) {
+          setActionError(errorMessage(t, error))
+        } finally {
+          setSummarizing(false)
+        }
       }
 
       let body
