@@ -195,3 +195,10 @@ memory-journal/
 - **历史总结模型选择。** 新增配置字段 `summaryProvider`、`summaryModel`（成对，默认都空 = 跟随 DSH 当前默认模型）。设置面板读取 `ctx.get('llm').listProviders()` 和逐提供方的 `llm.listModels(provider)`（并行，每项 3.5s 超时），提供方下拉第一项为跟随 DSH 默认模型，其后是 DSH 实际已注册/已导入的提供方；模型下拉展示该提供方当前可用模型，单一模型自动选中、多模型需手动选，取不到目录/没有模型的提供方标注“模型列表不可用”并置灰。插件不读取或返回任何 API key。
 - **运行时。** `resolveSummarySelection(settings, fallback)` 决定历史总结的 provider/model：有已保存的成对覆盖就用它，否则用 `agentDefaultModel.currentSelection()`；两条路径仍经宿主 `llm.stream`。本机实测下拉列出 DeepSeek Account、DeepSeek API、xing、mygo、ja、WorkBuddy 及其 modlens 变体等；选择 xing 时自动带出 GPT-6.1 Sol / gpt-6.1-sol，保存后重开设置仍为 xing/gpt-6.1-sol，随后已恢复为“跟随 DSH 默认模型（workbuddy / deepseek-v4.1-flash）”并确认。
 - 全量测试 **102/102 通过**；真实历史会话未为了验证而调用付费模型（单元测试用假模型验证 provider/model 传参）。
+## 第七轮补充（2026-12-27 上午）
+
+用户希望在输入栏中增加“总结当前会话”的选项。
+
+- **入口。** 输入栏工具行的 “记忆” 菜单底部、“查看全部记忆”上方新增常驻选项 “✦ 总结当前会话”（`MemoryMenu.summarizeCurrentSession`）。菜单加载中/失败时不可用；点击后锁住菜单和触发器直到调用结束，成功显示 `picker.summaryDone` 并刷新卡片列表。
+- **后端。** 新 Bridge 路由 `POST summarize-current {sessionId}` → `history.summarizeCurrent(sessionId)`；内部 `summarize(sessionId,{allowExisting:true,allowDeleted:true,current:true})` 复用历史总结的日志读取、摘要规范化与模型调用路径，但允许原位更新已有印象或重建用户明确删除的当前会话记忆；历史模式仍拒绝已有/已删除，两者都拒绝子代理/侧聊。返回 `{sessionId, cardId, title, updated}`。总结使用设置选定的 DSH 已导入模型/默认模型和自定义提示词，且**不会自动勾选给当前会话查看**。若来源属于合并主题，仅原始印象更新并让主题标记来源有新总结，主题仍需用户确认刷新。
+- **验证。** 历史测试新增当前会话原位更新/重建、历史模式拒绝与子代理拒绝；Bridge 测试新增 `summarize-current` 路由；客户端静态测试固定该选项与翻译键。全量 **105/105 通过**；在 DSH 桌面窗口通过无障碍树确认菜单出现“总结当前会话”和提示文案，随后关闭，未点击触发真实模型调用以避免意外消耗。
