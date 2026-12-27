@@ -725,6 +725,7 @@ window.__ModuleLoader__.load({
       '.mj-picker-count{font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}',
       '.mj-picker-error{padding:8px 10px;border-left:3px solid var(--dsw-alias-state-error-primary);border-radius:5px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:1.6;margin:0}',
       '.mj-picker-trigger.is-open{border-color:var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
+      '.mj-picker-trigger:disabled{opacity:.55;cursor:wait}',
       '.mj-picker-trigger-caret{font-size:10px;line-height:1;color:var(--dsw-alias-label-tertiary);margin-left:1px}',
       '.mj-memory-menu{position:fixed;z-index:1100;display:flex;flex-direction:column;overflow:hidden;padding:8px;border:1px solid var(--dsw-alias-border-l2);border-radius:16px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:0 18px 56px color-mix(in srgb,var(--dsw-alias-label-primary) 24%,transparent);font-family:inherit;line-height:1.5;outline:none}',
       '.mj-memory-menu *{box-sizing:border-box}',
