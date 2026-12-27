@@ -764,6 +764,7 @@ window.__ModuleLoader__.load({
       '.mj-memory-detail{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:1px 7px 5px}',
       '.mj-memory-back{appearance:none;display:inline-flex;align-items:center;gap:3px;align-self:flex-start;padding:5px 6px;margin:0 0 2px -3px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.4;cursor:pointer}',
       '.mj-memory-back:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
+      '.mj-memory-back:disabled{opacity:.45;cursor:not-allowed}',
       '.mj-memory-detail h3{margin:0;font-size:15px;font-weight:640;line-height:1.5;overflow-wrap:anywhere}',
       '.mj-memory-detail-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:11.5px;color:var(--dsw-alias-label-tertiary)}',
       '.mj-memory-detail-summary{margin:0;font-size:12.5px;line-height:1.75;color:var(--dsw-alias-label-secondary);white-space:pre-wrap;overflow-wrap:anywhere}',
@@ -2492,7 +2493,7 @@ window.__ModuleLoader__.load({
         const checked = selected.has(activeCard.id)
         body = h('div', { className: 'mj-memory-detail' },
           h('button', {
-            type: 'button', className: 'mj-memory-back', onClick: () => { setView('list'); setActionError('') },
+            type: 'button', className: 'mj-memory-back', disabled: locked, onClick: () => { setView('list'); setActionError('') },
           }, `‹ ${t('picker.back')}`),
           h('h3', null, activeCard.title),
           h('div', { className: 'mj-memory-detail-meta' },
@@ -2506,7 +2507,7 @@ window.__ModuleLoader__.load({
           h('label', { className: 'mj-memory-detail-toggle' },
             h('input', {
               type: 'checkbox', checked,
-              disabled: busy || (!checked && selected.size >= MAX_SELECTED_MEMORIES),
+              disabled: locked || (!checked && selected.size >= MAX_SELECTED_MEMORIES),
               onChange: () => toggleSelection(activeCard.id, checked),
             }),
             h('span', null, t('picker.enableHere'))),
@@ -2549,12 +2550,12 @@ window.__ModuleLoader__.load({
               return h('div', { className: `mj-memory-row${checked ? ' is-selected' : ''}`, key: card.id },
                 h('input', {
                   type: 'checkbox', className: 'mj-memory-check', checked,
-                  disabled: busy || (!checked && selected.size >= MAX_SELECTED_MEMORIES),
+                  disabled: locked || (!checked && selected.size >= MAX_SELECTED_MEMORIES),
                   'aria-label': t('card.select', { title: card.title }),
                   onChange: () => toggleSelection(card.id, checked),
                 }),
                 h('button', {
-                  type: 'button', className: 'mj-memory-main', disabled: busy,
+                  type: 'button', className: 'mj-memory-main', disabled: locked,
                   onClick: () => { setView(card.id); setActionError('') },
                 },
                 h('span', { className: 'mj-memory-text' },
@@ -2565,6 +2566,7 @@ window.__ModuleLoader__.load({
       }
 
       const showAllRow = !showingDetail && !loading && !loadError && openJournal
+      const showSummaryRow = Boolean(snapshot) && !loadError
       return h('section', {
         ref: menuRef, tabIndex: -1, className: 'mj-memory-menu', role: 'dialog',
         'aria-label': t('picker.title'), style: {
@@ -2579,12 +2581,21 @@ window.__ModuleLoader__.load({
           h('span', null, t('picker.subtitle'))),
         h('button', {
           type: 'button', className: 'mj-memory-close', 'aria-label': t('picker.close'),
-          disabled: busy, onClick: onClose,
+          disabled: locked, onClick: onClose,
         }, '×')),
       body,
       actionError ? h('div', { className: 'mj-memory-menu-error', role: 'alert' }, actionError) : null,
+      summaryNotice ? h('div', { className: 'mj-memory-notice', role: 'status' }, summaryNotice) : null,
+      showSummaryRow ? h('button', {
+        type: 'button', className: 'mj-memory-all mj-memory-summary', disabled: locked || loading,
+        title: t('picker.summarizeHint'), onClick: summarizeCurrentSession,
+      },
+      h('span', { className: 'mj-memory-summary-icon', 'aria-hidden': true },
+        summarizing ? h('span', { className: 'mj-spinner' }) : '✦'),
+      h('span', null, summarizing ? t('picker.summarizing') : t('picker.summarize')),
+      summarizing ? null : h('span', { className: 'mj-memory-chevron', 'aria-hidden': true }, '›')) : null,
       showAllRow ? h('button', {
-        type: 'button', className: 'mj-memory-all', disabled: busy,
+        type: 'button', className: 'mj-memory-all', disabled: locked,
         onClick: () => { onClose(); openJournal() },
       },
       h(MemoryIcon, { size: 16 }),
@@ -2593,7 +2604,7 @@ window.__ModuleLoader__.load({
       snapshot ? h('div', { className: 'mj-memory-menu-footer' },
         h('span', null, t('picker.selected', { count: selected.size })),
         selected.size > 0 ? h('button', {
-          type: 'button', className: 'mj-link-btn', disabled: busy, onClick: () => saveSelection([]),
+          type: 'button', className: 'mj-link-btn', disabled: locked, onClick: () => saveSelection([]),
         }, t('picker.clear')) : null) : null)
     }
 
@@ -2605,6 +2616,7 @@ window.__ModuleLoader__.load({
       const triggerRef = useRef(null)
       const [open, setOpen] = useState(false)
       const [anchor, setAnchor] = useState(null)
+      const [locked, setLocked] = useState(false)
 
       function measure() {
         const element = triggerRef.current
@@ -2637,6 +2649,7 @@ window.__ModuleLoader__.load({
       if (!sessionId) return null
 
       function toggleOpen() {
+        if (locked) return
         if (open) {
           setOpen(false)
           return
@@ -2651,7 +2664,8 @@ window.__ModuleLoader__.load({
         h('style', null, CSS),
         h('button', {
           ref: triggerRef, type: 'button', className: `mj-picker-trigger${open ? ' is-open' : ''}`,
-          title: t('picker.triggerTitle'), 'aria-haspopup': 'dialog', 'aria-expanded': open,
+          title: locked ? t('picker.summarizing') : t('picker.triggerTitle'), 'aria-haspopup': 'dialog', 'aria-expanded': open,
+          disabled: locked,
           onClick: toggleOpen,
         },
         h(MemoryIcon, { size: 15 }),
@@ -2659,7 +2673,7 @@ window.__ModuleLoader__.load({
         h('span', { className: 'mj-picker-trigger-caret', 'aria-hidden': true }, open ? '⌃' : '⌄')),
         open && anchor && typeof document !== 'undefined'
           ? ReactDOM.createPortal(h(MemoryMenu, {
-            t, sessionId, anchor, triggerRef, onClose: () => setOpen(false), openJournal, openSession,
+            t, sessionId, anchor, triggerRef, onClose: () => setOpen(false), openJournal, openSession, onLockChange: setLocked,
           }), document.body)
           : null)
     }
