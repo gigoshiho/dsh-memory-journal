@@ -2276,6 +2276,7 @@ window.__ModuleLoader__.load({
       const counts = snapshot.counts
       const tabs = [
         { id: 'catalog', label: t('tabs.catalog'), count: counts.cards },
+        { id: 'profile', label: t('tabs.profile') },
         { id: 'pending', label: t('tabs.pending'), count: counts.pending + (counts.pendingInvalid ?? 0) },
         { id: 'notes', label: t('tabs.notes'), count: counts.reflections },
       ]
@@ -2383,6 +2384,41 @@ window.__ModuleLoader__.load({
           h('p', { className: 'mj-note-body' }, note.content))))
           : snapshot.reflectionsError ? null : h(EmptyState, { icon: '♡', title: t('notes.emptyTitle'), body: t('notes.emptyBody') }))
 
+      const savedProfile = snapshot.profile?.content ?? ''
+      const profileUpdatedAt = snapshot.profile?.updatedAt ?? 0
+      const profileView = h('div', { className: 'mj-panel', role: 'tabpanel', id: 'mj-panel-profile', 'aria-labelledby': 'mj-tab-profile' },
+        h('div', { className: 'mj-section-head' },
+          h('div', null, h('h2', null, t('profile.title')), h('p', null, t('profile.subtitle')))),
+        h('div', { className: 'mj-profile-card' },
+          h('div', { className: 'mj-profile-banner' },
+            h('strong', null, t('profile.defaultBadge')),
+            h('span', null, t('profile.defaultHint'))),
+          profileUpdatedAt > 0 ? h('div', { className: 'mj-hint' }, t(savedProfile ? 'profile.updated' : 'profile.cleared', { time: timestampText(profileUpdatedAt) })) : null,
+          h('label', { className: 'mj-field-label', htmlFor: 'mj-profile-input' },
+            h('span', null, t('profile.editorLabel')),
+            h('span', { className: 'mj-field-count' }, t('settings.count', { count: profileDraft.length, max: MAX_PROFILE_LENGTH }))),
+          h('textarea', {
+            id: 'mj-profile-input', className: 'mj-profile-textarea', value: profileDraft, disabled: profileBusy,
+            maxLength: MAX_PROFILE_LENGTH, spellCheck: false, placeholder: t('profile.placeholder'),
+            onChange: (event) => { setProfileDraft(event.target.value); setProfileDirty(true); setProfileError('') },
+          }),
+          h('span', { className: 'mj-hint' }, t('profile.editorHint')),
+          profileError ? h('div', { className: 'mj-dialog-invalid', role: 'alert' }, profileError) : null,
+          h('div', { className: 'mj-profile-actions' },
+            h('span', { className: 'mj-hint' }, profileDirty ? t('profile.unsaved') : t(savedProfile ? 'profile.savedState' : 'profile.emptyState')),
+            h('span', { className: 'mj-spacer' }),
+            h('button', {
+              type: 'button', className: 'mj-btn', disabled: profileBusy || !profileDirty, onClick: discardProfileDraft,
+            }, t('profile.discard')),
+            h('button', {
+              type: 'button', className: 'mj-btn', disabled: profileBusy || profileDirty || cards.length === 0,
+              title: profileDirty ? t('profile.generateDirty') : cards.length === 0 ? t('profile.generateNeedsMemories') : t('profile.generateHint'),
+              onClick: generateProfileDraft,
+            }, profileGenerating ? t('profile.generating') : t('profile.generate')),
+            h('button', {
+              type: 'button', className: 'mj-btn mj-btn-primary', disabled: profileBusy || !profileDirty, onClick: saveProfile,
+            }, profileSaving ? t('profile.saving') : t('profile.save')))))
+
       return h('div', { className: 'mj-page' },
         h('style', null, CSS),
         h('div', { className: 'mj-shell', inert: modalOpen ? true : undefined, 'aria-hidden': modalOpen ? 'true' : undefined },
@@ -2441,7 +2477,7 @@ window.__ModuleLoader__.load({
               className: `mj-tab${tab === item.id ? ' is-active' : ''}`,
               onClick: () => setTab(item.id),
             }, item.label, item.count > 0 ? h('span', { className: 'mj-tab-count' }, item.count) : null))),
-          tab === 'catalog' ? catalogView : tab === 'pending' ? pendingView : notesView,
+          tab === 'catalog' ? catalogView : tab === 'profile' ? profileView : tab === 'pending' ? pendingView : notesView,
           h('footer', { className: 'mj-footer' },
             h('div', null, t('footer.storage', { path: snapshot.dataDir, threshold: Math.round(snapshot.threshold * 100) })),
             h('div', null, t('footer.settings')))),

@@ -23,6 +23,9 @@ test('the client registers under the manifest package name and uses no Harness C
   assert.match(client, /mj-memory-menu/)
   assert.match(client, /summarize-current/)
   assert.match(client, /picker\.summarize/)
+  assert.match(client, /set-profile/)
+  assert.match(client, /profile-draft/)
+  assert.match(client, /profile\.defaultBadge/)
 })
 
 test('every visible translation call exists in both dictionaries, with no duplicate keys', () => {
