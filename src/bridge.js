@@ -116,6 +116,7 @@ function authError(status) {
 export function createBridgeRoutes(store, options) {
   const history = options?.history
   const settings = options?.settings
+  const profile = options?.profile
   const readSettingsView = async () => (typeof settings?.readPage === 'function' ? settings.readPage() : settings?.read?.())
   const LARGE_ROUTES = new Set(['import', 'import-preview'])
   const actions = {
@@ -144,6 +145,8 @@ export function createBridgeRoutes(store, options) {
     mark: async (body) => store.setMark(body.cardId, body.mark, body.value),
     'set-tags': async (body) => store.setTags(body.cardId, body.tags),
     'set-selection': async (body) => store.setSelection(body.sessionId, body.cardIds),
+    'set-profile': async (body) => store.setProfile(body.content),
+    ...(profile ? { 'profile-draft': async () => profile.suggest() } : {}),
     'delete-card': async (body) => store.deleteCard(body.cardId),
     backup: async () => store.exportBackup(),
     'import-preview': async (body) => store.previewImport(body.backup),
