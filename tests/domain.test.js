@@ -20,6 +20,9 @@ import {
   selectedCardIds,
   MAX_SESSION_SELECTION,
   deleteCard,
+  cleanProfileContent,
+  setProfile,
+  MAX_PROFILE,
   JournalError,
 } from '../src/domain.js'
 
@@ -537,4 +540,28 @@ test('deleting a merged theme removes the theme and all member impressions', () 
   assert.deepEqual(after.pending, [])
   assert.equal(after.deletedSessions.s1, 5000)
   assert.equal(after.deletedSessions.s2, 5000)
+})
+
+test('user profile normalizes line endings, trims edges, rejects invalid input, and is versioned in the journal', () => {
+  assert.equal(cleanProfileContent('  称呼：亲爱的\r\n\r\n偏好：简洁  '), '称呼：亲爱的\n\n偏好：简洁')
+  assert.equal(cleanProfileContent('   '), '')
+  assert.throws(() => cleanProfileContent(null), (error) => error.code === 'INVALID_INPUT')
+  assert.throws(() => cleanProfileContent('x'.repeat(MAX_PROFILE + 1)), (error) => error.code === 'INVALID_INPUT')
+  const before = seeded()
+  const next = setProfile(before, '  - 称呼：亲爱的\n- 沟通：先给结论  ', 5000)
+  assert.equal(next.profile.content, '- 称呼：亲爱的\n- 沟通：先给结论')
+  assert.equal(next.profile.updatedAt, 5000)
+  assert.equal(next.revision, before.revision + 1)
+  assert.equal(setProfile(next, '- 称呼：亲爱的\n- 沟通：先给结论', 6000), next)
+  assert.equal(validateJournal(next).profile.content.includes('先给结论'), true)
+  assert.equal(validateJournal(next).observations.s1.title, before.observations.s1.title)
+})
+
+test('journals and imported backups from before user profiles default to an empty profile', () => {
+  const legacy = emptyJournal(1000)
+  delete legacy.profile
+  assert.deepEqual(validateJournal(legacy).profile, { content: '', updatedAt: 0 })
+  const bad = emptyJournal(1000)
+  bad.profile = { content: 5, updatedAt: 0 }
+  assert.throws(() => validateJournal(bad), (error) => error.code === 'JOURNAL_INVALID')
 })
