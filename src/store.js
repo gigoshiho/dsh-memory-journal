@@ -1,5 +1,5 @@
 import { randomUUID as nodeRandomUUID } from 'node:crypto'
-import { promises as fs } from 'node:fs'
+import { promises as fs, readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   JournalError,
@@ -14,6 +14,7 @@ import {
   setCardTags,
   setSessionSelection,
   selectedCardIds,
+  setProfile as setProfileIn,
   deleteCard as deleteCardIn,
   dismissSuggestion as dismissSuggestionIn,
   listCards,
@@ -289,6 +290,7 @@ export function createJournalStore(options) {
       pending,
       reflections: notes.map((note) => ({ ...note })),
       reflectionsError,
+      profile: { content: state.profile?.content ?? '', updatedAt: state.profile?.updatedAt ?? 0 },
       counts: {
         cards: cards.length,
         groups: state.groups.length,
@@ -344,6 +346,21 @@ export function createJournalStore(options) {
   return {
     getJournalPath() {
       return journalFile
+    },
+
+    /**
+     * Synchronous profile view for the per-step system-prompt provider. Uses
+     * the live in-memory journal once initialized, and otherwise reads and
+     * validates the file on disk without waiting for the async store queue.
+     */
+    getProfileSync() {
+      if (initialized) return { content: state.profile?.content ?? '', updatedAt: state.profile?.updatedAt ?? 0 }
+      try {
+        const parsed = validateJournal(JSON.parse(readFileSync(journalFile, 'utf8')))
+        return { content: parsed.profile?.content ?? '', updatedAt: parsed.profile?.updatedAt ?? 0 }
+      } catch {
+        return { content: '', updatedAt: 0 }
+      }
     },
 
     async init() {
@@ -448,6 +465,15 @@ export function createJournalStore(options) {
         const next = setSessionSelection(state, { sessionId, cardIds }, now())
         await commitChanged(next)
         return snapshotUnsafe(sessionId)
+      })
+    },
+
+    async setProfile(content) {
+      return serialize(async () => {
+        await ensureInitialized()
+        const next = setProfileIn(state, content, now())
+        await commitChanged(next)
+        return snapshotUnsafe()
       })
     },
 
