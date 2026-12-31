@@ -82,6 +82,7 @@ test('bridge registers exactly the POST-only state, preview, confirm, reject, ma
     `${PREFIX}/preview-merge`,
     `${PREFIX}/preview-refresh`,
     `${PREFIX}/reject`,
+    `${PREFIX}/set-profile`,
     `${PREFIX}/set-selection`,
     `${PREFIX}/set-tags`,
     `${PREFIX}/state`,
@@ -178,6 +179,26 @@ test('history routes expose a current-session summary action and delegate to the
   assert.equal(result.json.value.updated, true)
   assert.equal(result.json.value.title, '当前记忆')
   assert.deepEqual(calls, [['current', 's2']])
+})
+
+test('profile routes save user-edited content and generate drafts without persisting them automatically', async (t) => {
+  const { store } = await setup(t)
+  let drafts = 0
+  const profile = { suggest: async () => { drafts++; return { content: '- 草稿：偏好简洁' } } }
+  const routes = createBridgeRoutes(store, { profile })
+  assert.ok(routes.some((route) => route.path === `${PREFIX}/profile-draft` && route.auth === 'required'))
+  const saved = await call(routes, 'set-profile', { content: '  - 称呼：亲爱的\n- 偏好：先给结论  ' })
+  assert.equal(saved.status, 200)
+  assert.equal(saved.json.value.profile.content, '- 称呼：亲爱的\n- 偏好：先给结论')
+  const draft = await call(routes, 'profile-draft', {})
+  assert.equal(draft.status, 200)
+  assert.equal(draft.json.value.content, '- 草稿：偏好简洁')
+  assert.equal(drafts, 1)
+  const state = await call(routes, 'state', {})
+  assert.equal(state.json.value.profile.content, '- 称呼：亲爱的\n- 偏好：先给结论')
+  const invalid = await call(routes, 'set-profile', { content: 'x'.repeat(8001) })
+  assert.equal(invalid.status, 400)
+  assert.equal((await call(routes, 'state', {})).json.value.profile.content, '- 称呼：亲爱的\n- 偏好：先给结论')
 })
 
 test('preview then confirm changes the store, and replay or stale confirmation does nothing', async (t) => {

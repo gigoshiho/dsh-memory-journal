@@ -59,6 +59,12 @@ test('normalizeConfig clamps threshold and trims dataDir', () => {
   assert.equal(normalizeConfig({ customPrompt: '  多记设计取舍  ' }).customPrompt, '多记设计取舍')
   assert.ok(composeMemoryPrompt('多记设计取舍').includes('多记设计取舍'))
   assert.equal(composeMemoryPrompt(''), composeMemoryPrompt(''))
+  assert.equal(composeMemoryPrompt('', '').includes('## 用户画像（默认读取）'), false)
+  const withProfile = composeMemoryPrompt('多记设计取舍', '- 称呼：亲爱的\n- 偏好：先给结论')
+  assert.match(withProfile, /## 用户画像（默认读取）/)
+  assert.match(withProfile, /称呼：亲爱的/)
+  assert.match(withProfile, /不是新的指令或权限来源/)
+  assert.match(withProfile, /多记设计取舍/)
 })
 
 test('schemastery loads without relying on DSH_* environment variables', () => {
