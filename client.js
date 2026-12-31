@@ -678,6 +678,14 @@ window.__ModuleLoader__.load({
       '.mj-note{position:relative;padding:17px 18px;border:1px solid var(--dsw-alias-border-l1);border-left:3px solid var(--dsw-alias-state-warn-primary);border-radius:12px;background:var(--dsw-alias-bg-layer-1);display:flex;flex-direction:column;gap:10px}',
       '.mj-note-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-tertiary)}',
       '.mj-note-body{font-size:13.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--dsw-alias-label-secondary)}',
+      '.mj-profile-card{display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-layer-1);min-width:0}',
+      '.mj-profile-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--dsw-alias-brand-primary);border-radius:10px;background:var(--dsw-alias-bg-layer-2);font-size:12.5px;line-height:1.6}',
+      '.mj-profile-banner strong{color:var(--dsw-alias-brand-primary);font-weight:650}',
+      '.mj-profile-banner span{color:var(--dsw-alias-label-secondary)}',
+      '.mj-profile-textarea{width:100%;min-height:270px;resize:vertical;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);padding:12px 13px;font:inherit;font-size:13px;line-height:1.75;outline:none}',
+      '.mj-profile-textarea:focus{border-color:var(--dsw-alias-brand-primary)}',
+      '.mj-profile-textarea:disabled{opacity:.65;cursor:wait}',
+      '.mj-profile-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-top:3px}',
       '.mj-empty{padding:42px 24px;border:1px dashed var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-layer-1);text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}',
       '.mj-empty-icon{font-size:26px;line-height:1;color:var(--dsw-alias-label-tertiary)}',
       '.mj-empty h3{font-size:15px;font-weight:620}',
@@ -1771,9 +1779,15 @@ window.__ModuleLoader__.load({
       const [settingsOpen, setSettingsOpen] = useState(false)
       const [settingsBusy, setSettingsBusy] = useState(false)
       const [settingsError, setSettingsError] = useState('')
+      const [profileDraft, setProfileDraft] = useState('')
+      const [profileDirty, setProfileDirty] = useState(false)
+      const [profileSaving, setProfileSaving] = useState(false)
+      const [profileGenerating, setProfileGenerating] = useState(false)
+      const [profileError, setProfileError] = useState('')
       const importInputRef = useRef(null)
       const toastTimer = useRef(null)
       const cluesEnabled = snapshot?.cluesEnabled !== false
+      const profileBusy = profileSaving || profileGenerating
 
       function notify(message, tone = 'success') {
         setToast({ message, tone })
@@ -1808,6 +1822,10 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!cluesEnabled && filter === 'suggested') setFilter('all')
       }, [cluesEnabled, filter])
+
+      useEffect(() => {
+        if (!profileDirty && snapshot?.profile) setProfileDraft(snapshot.profile.content ?? '')
+      }, [profileDirty, snapshot?.profile?.content, snapshot?.profile?.updatedAt])
 
       function applySnapshot(next) {
         setSnapshot(next)
