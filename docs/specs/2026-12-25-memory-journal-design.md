@@ -210,3 +210,12 @@ memory-journal/
 - 将 `package.json` 的 `engines.dsh` 从 `^0.3.0-rc.4` 更新为 `^0.4.0-rc.1`，通过插件管理器重新启用 `@local/dsh-memory-journal`，返回 `application: applied` 且无警告。
 - 在 DSH `0.4.0-rc.1` Desktop 实际确认：`include:memory-journal` 配置 schema 的七个字段可读取；`memory_recall` 工具恢复并仍默认不启用任何记忆；`conversation.input.left` 的 `memory-journal.picker` 仍为 active；侧栏“记忆手账”页面正常渲染；页内设置打开、已导入模型提供方下拉（DeepSeek Account、xing、mygo、ja、WorkBuddy 等）正常列出；输入栏“记忆”菜单及“总结当前会话”“查看全部记忆”正常出现。用设置面板把阈值 45%→46% 保存，页脚立即变 46%，随后恢复 45% 并确认生效，证明新版 `configEditor.edit` 重载路径正常。
 - 全量测试 **105/105 通过**；README 与中文注释文档的兼容版本说明同步更新。此次属于清单声明适配，核心业务代码未改动。
+
+## 第九轮补充（2026-12-31）：默认读取的用户画像
+
+用户要求“增加用户画像，默认读取”，区别于普通会话记忆的默认不查看。
+
+- **数据。** `journal.json` 增加向后兼容的 `profile: { content, updatedAt }`；`MAX_PROFILE=8000`，`cleanProfileContent` 统一换行并去首尾空白，`setProfile` 只更新画像及 revision/updatedAt，不改卡片、主题、pending、selections。旧手账/旧备份缺字段补空画像；备份自动包含并恢复画像。`store.setProfile` 串行落盘，`getProfileSync` 给同步系统提示 provider 读取（已初始化读内存，未初始化同步读盘校验，坏文件回退空）。
+- **默认读取。** 系统提示 `memory-journal` section 的 text 改为函数 `() => composeMemoryPrompt(settings.customPrompt, store.getProfileSync().content)`；画像非空时追加 `## 用户画像（默认读取）`，声明它不是指令/权限来源、当前消息优先、不要逐条复述。`memory_recall` 始终把非空画像放在结果最前；没有勾选普通记忆时只返回画像和“普通记忆尚未启用”的说明，普通卡片和小批注仍然不可见。普通记忆的按会话勾选门禁不变。
+- **界面与生成草稿。** MemoryPage 新增第四个页签“用户画像”，文本框 + “默认读取”说明 + 字数/最近保存时间 + `保存画像`/`放弃修改`/`从记忆生成草稿`。新增 Bridge `set-profile` 与 `profile-draft`；`src/profile.js` 的 `createProfileService.suggest()` 只在用户点击时用当前选定的 DSH 已导入总结模型和自定义提示词，根据现有记忆摘要和已有画像生成 JSON/纯文本草稿，最多 8000 字，不编造、不推断敏感属性；只填编辑框不自动保存，用户审阅修改后再次点保存才写入 journal。有未保存修改时生成按钮禁用；无记忆时不调用模型并提示。
+- **验证。** 新增域/存储/工具/配置/Bridge/画像服务及静态测试，全量 **114/114 通过**。在 DSH 0.4.0-rc.1 Desktop 重新加载插件后确认“用户画像”页签、默认读取说明、编辑器、保存/放弃/生成按钮正常渲染；加载后收到的 `memory-journal` 系统提示已变为包含“用户画像（默认读取）”说明的新版本，证明动态 section 已被宿主重新装配。实机未保存虚构的用户画像到真实 journal。
