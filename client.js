@@ -2010,6 +2010,9 @@ window.__ModuleLoader__.load({
           setTagFilter('all')
           setSelected(new Set())
           setExpanded(new Set())
+          setProfileDirty(false)
+          setProfileDraft(result.snapshot.profile?.content ?? '')
+          setProfileError('')
           notify(t('import.done'))
         } catch (error) {
           setImportError(errorMessage(t, error))
@@ -2045,6 +2048,59 @@ window.__ModuleLoader__.load({
         } finally {
           setSettingsBusy(false)
         }
+      }
+
+      async function saveProfile() {
+        if (profileBusy) return
+        const content = profileDraft.trim()
+        if (content.length > MAX_PROFILE_LENGTH) {
+          setProfileError(t('profile.tooLong', { max: MAX_PROFILE_LENGTH }))
+          return
+        }
+        setProfileSaving(true)
+        setProfileError('')
+        try {
+          const next = await api('set-profile', { content }, 30_000)
+          applySnapshot(next)
+          setProfileDraft(next.profile?.content ?? '')
+          setProfileDirty(false)
+          notify(t('profile.saved'))
+        } catch (error) {
+          setProfileError(errorMessage(t, error))
+        } finally {
+          setProfileSaving(false)
+        }
+      }
+
+      async function generateProfileDraft() {
+        if (profileBusy) return
+        if (profileDirty) {
+          setProfileError(t('profile.generateDirty'))
+          return
+        }
+        if (cards.length === 0) {
+          setProfileError(t('profile.generateNeedsMemories'))
+          return
+        }
+        setProfileGenerating(true)
+        setProfileError('')
+        try {
+          const result = await api('profile-draft', {}, 120_000)
+          setProfileDraft(result.content ?? '')
+          setProfileDirty(true)
+          notify(t('profile.draftReady'))
+        } catch (error) {
+          setProfileError(errorMessage(t, error))
+        } finally {
+          setProfileGenerating(false)
+        }
+      }
+
+      function discardProfileDraft() {
+        if (profileBusy) return
+        setProfileDraft(snapshot?.profile?.content ?? '')
+        setProfileDirty(false)
+        setProfileError('')
       }
 
       function openProposal(proposal, options = {}) {
