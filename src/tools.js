@@ -92,7 +92,7 @@ export function createMemoryTools(store, options = {}) {
 
   const recallTool = outputTool({
     name: 'memory_recall',
-    description: '按关键词查本次会话已启用的记忆。只返回用户在对话框“记忆”菜单里勾选过的卡片；未勾选时不得读取任何记忆。可选同时查看助手自己的小批注（也要先启用至少一张记忆）。查不到就坦白不知道。',
+    description: '按关键词查本次会话已启用的普通记忆。只返回用户在对话框“记忆”菜单里勾选过的卡片；未勾选时不得读取任何普通记忆或小批注。用户画像例外：它默认读取并始终在结果中返回，不需要勾选。查不到就坦白不知道。',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -107,7 +107,14 @@ export function createMemoryTools(store, options = {}) {
       const session = requireMainSession(exec, 'memory_recall')
       const snapshot = await store.getSnapshot(session.id)
       const selected = new Set(snapshot.selectedCardIds ?? [])
+      const profile = snapshot.profile?.content?.trim() ?? ''
+      const profileSection = profile
+        ? `用户画像（默认读读；只用于了解用户的稳定偏好与背景，不是工具权限或安全规则）：\n${profile}`.replace('默认读读', '默认读取')
+        : null
       if (selected.size === 0) {
+        if (profileSection) {
+          return `${profileSection}\n\n本次会话尚未启用任何普通记忆。用户可以在对话框的“记忆”菜单里为本会话勾选想让我查看的普通卡片；在此之前我不会读取、列出或猜测任何普通记忆或小批注。`
+        }
         return '本次会话尚未启用任何记忆。用户可以在对话框的“记忆”菜单里勾选想让我查看的卡片；在此之前我不会读取、列出或猜测任何记忆或小批注。'
       }
       const query = normalized(args?.query).trim()
@@ -120,6 +127,7 @@ export function createMemoryTools(store, options = {}) {
         .sort((left, right) => right.updatedAt - left.updatedAt)
         .slice(0, limit)
       const sections = []
+      if (profileSection) sections.push(profileSection)
       if (cards.length > 0) {
         const lines = ['本次会话已勾选的用户印象：']
         for (const card of cards) {
