@@ -12,6 +12,7 @@ export const PENDING_TTL_MS = 24 * 60 * 60 * 1000
 export const DEFAULT_SUGGESTION_THRESHOLD = 0.45
 export const DEFAULT_MAX_SUGGESTIONS = 6
 export const MAX_SESSION_SELECTION = 20
+export const MAX_PROFILE = 8000
 
 export class JournalError extends Error {
   constructor(code, message) {
@@ -127,6 +128,7 @@ export function emptyJournal(now) {
     history: [],
     selections: {},
     deletedSessions: {},
+    profile: { content: '', updatedAt: 0 },
   }
 }
 
@@ -230,6 +232,11 @@ export function validateJournal(raw) {
   if (raw.deletedSessions === undefined) raw.deletedSessions = {}
   if (!isObject(raw.deletedSessions) || !Object.values(raw.deletedSessions).every((value) => typeof value === 'number' && Number.isFinite(value))) {
     fail('JOURNAL_INVALID', 'journal deleted-session markers are invalid')
+  }
+  if (raw.profile === undefined) raw.profile = { content: '', updatedAt: 0 }
+  if (!isObject(raw.profile) || typeof raw.profile.content !== 'string' || raw.profile.content.length > MAX_PROFILE
+    || typeof raw.profile.updatedAt !== 'number' || !Number.isFinite(raw.profile.updatedAt) || raw.profile.updatedAt < 0) {
+    fail('JOURNAL_INVALID', 'journal user profile is invalid')
   }
   if (!Number.isInteger(raw.revision) || raw.revision < 0 || typeof raw.updatedAt !== 'number' || !Number.isFinite(raw.updatedAt)) {
     fail('JOURNAL_INVALID', 'journal revision/timestamp is invalid')
@@ -764,6 +771,23 @@ export function setSessionSelection(state, input, now) {
   if (nextIds.length === 0) delete next.selections[sessionId]
   else next.selections[sessionId] = nextIds
   touch(next, now)
+  return next
+}
+
+export function cleanProfileContent(value) {
+  if (typeof value !== 'string') fail('INVALID_INPUT', '用户画像必须是文字')
+  const content = value.replace(/\r\n/g, '\n').trim()
+  if (content.length > MAX_PROFILE) fail('INVALID_INPUT', `用户画像最多 ${MAX_PROFILE} 个字符`)
+  return content
+}
+
+export function setProfile(state, content, now) {
+  const normalized = cleanProfileContent(content)
+  if ((state.profile?.content ?? '') === normalized) return state
+  const at = nextTime(now, state.updatedAt, state.profile?.updatedAt ?? 0)
+  const next = clone(state)
+  next.profile = { content: normalized, updatedAt: at }
+  touch(next, now, at)
   return next
 }
 
