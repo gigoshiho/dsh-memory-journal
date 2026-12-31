@@ -103,6 +103,26 @@ test('memory_recall exposes nothing until the user selects memories for that ses
   await assert.rejects(recall.execute({ query: '番茄' }, {}), /会话|session/i)
 })
 
+test('memory_recall always returns the user profile, while ordinary memories and notes stay gated', async (t) => {
+  const { tools, exec, store } = await setup(t)
+  await tool(tools, 'memory_record').execute({ title: '番茄汤', summary: '番茄先炒出汁，再加水煮。', tags: ['厨房'] }, exec('s1'))
+  await tool(tools, 'memory_reflect').execute({ content: '这是我私下记的番茄念头。' }, exec('s1'))
+  await store.setProfile('- 称呼：亲爱的\n- 沟通偏好：先给结论，再解释细节\n- 长期关注：记忆插件')
+  const recall = tool(tools, 'memory_recall')
+  const hidden = await recall.execute({ query: '番茄', includeReflections: true }, exec('s2'))
+  assert.match(hidden, /用户画像（默认读取/)
+  assert.match(hidden, /先给结论/)
+  assert.match(hidden, /尚未启用任何普通记忆/)
+  assert.equal(hidden.includes('番茄汤'), false)
+  assert.equal(hidden.includes('私下记的番茄念头'), false)
+  await store.setSelection('s2', ['session:s1'])
+  const revealed = await recall.execute({ includeReflections: true }, exec('s2'))
+  assert.match(revealed, /用户画像（默认读取/)
+  assert.match(revealed, /番茄汤/)
+  assert.match(revealed, /私下记的番茄念头/)
+  assert.ok(revealed.indexOf('用户画像（默认读取') < revealed.indexOf('本次会话已勾选的用户印象'))
+})
+
 test('memory_reflect writes only the separate notes file and never adds cards', async (t) => {
   const { store, tools, exec, dir } = await setup(t)
   const reply = await tool(tools, 'memory_reflect').execute({ content: '这是助手自己的一个念头。' }, exec('s9'))
