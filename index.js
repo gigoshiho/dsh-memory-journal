@@ -8,6 +8,7 @@ import { Config, normalizeConfig, resolveSummarySelection } from './src/config.j
 import { createPresetTracker, installManagerPresetPolicy } from './src/manager-preset.js'
 import { createHistoryService } from './src/history.js'
 import { createSettingsGateway } from './src/settings.js'
+import { createProfileService } from './src/profile.js'
 
 export { Config }
 
@@ -47,7 +48,7 @@ export function apply(ctx, config = {}) {
           name: 'memory-journal',
           order: 700,
           interpolate: false,
-          text: composeMemoryPrompt(settings.customPrompt),
+          text: () => composeMemoryPrompt(settings.customPrompt, store.getProfileSync().content),
         }))
         for (const tool of createMemoryTools(store, {
           canManage: (exec) => managerTracker.allowsAgent(exec?.agent?.id),
@@ -79,8 +80,15 @@ export function apply(ctx, config = {}) {
         getModelSelection: () => resolveSummarySelection(settings, sctx.get('agentDefaultModel')?.currentSelection?.()),
         customPrompt: settings.customPrompt,
       })
+      const profile = createProfileService({
+        store,
+        getLlm: () => sctx.get('llm'),
+        getModelSelection: () => resolveSummarySelection(settings, sctx.get('agentDefaultModel')?.currentSelection?.()),
+        customPrompt: settings.customPrompt,
+      })
       const routes = createBridgeRoutes(store, {
         history,
+        profile,
         settings: settingsGateway,
         onError: (error) => logger?.warn?.('bridge operation failed: %s', error?.message ?? error),
       })
