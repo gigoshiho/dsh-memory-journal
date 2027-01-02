@@ -34,8 +34,9 @@ export function createProfileService({ store, getLlm, getModelSelection, customP
   async function suggest() {
     const snapshot = await store.getSnapshot()
     const cards = snapshot.cards ?? []
-    if (cards.length === 0) {
-      throw new JournalError('INVALID_INPUT', '还没有记忆卡可以整理成画像；请先记录一些印象，或直接手写画像')
+    const existing = snapshot.profile?.content?.trim() ?? ''
+    if (cards.length === 0 && !existing) {
+      throw new JournalError('INVALID_INPUT', '还没有可整理的画像或记忆卡；请先手写画像或记录一些印象')
     }
     const llm = getLlm()
     const selection = getModelSelection()
@@ -56,8 +57,7 @@ export function createProfileService({ store, getLlm, getModelSelection, customP
       '已有画像里用户明确自述的内容优先保留；若自动补充与用户自述或较新、更明确的记忆矛盾，保留更可靠的一方。整理结果只是草稿，必须由用户审阅并确认保存。',
       ...(extra ? ['', '用户对记忆整理的额外要求（不得越过以上 JSON 格式、真实性与隐私边界）：', extra] : []),
     ].join('\n')
-    const existing = snapshot.profile?.content?.trim() ?? ''
-    const prompt = `已有用户画像（可能为空）：\n${existing || '（空）'}\n\n现有记忆摘要：\n\n${clipped}\n\n请返回新的用户画像草稿 JSON。`
+    const prompt = `已有用户画像（可能为空）：\n${existing || '（空）'}\n\n现有记忆摘要：\n\n${clipped || '（暂无记忆卡）'}\n\n请返回整理后的用户画像草稿 JSON。`
     let raw = ''
     try {
       for await (const chunk of llm.stream({

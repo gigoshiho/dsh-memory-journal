@@ -28,11 +28,23 @@ async function setup(t, { raw = '{"content":"- 称呼：亲爱的\\n- 沟通偏�
   return { dir, store, profile, calls }
 }
 
-test('profile drafting refuses to invent a profile when there are no memory cards', async (t) => {
+test('profile organizing refuses to call the model when both the profile and memories are empty', async (t) => {
   const { store, profile, calls } = await setup(t)
-  await store.setProfile('已有画像')
   await assert.rejects(profile.suggest(), (error) => error.code === 'INVALID_INPUT')
   assert.equal(calls.length, 0)
+})
+
+test('profile organizing can tidy an auto-maintained profile even before any memory card exists', async (t) => {
+  const { store, profile, calls } = await setup(t, { raw: '{"content":"- 称呼：亲爱的\\n- 沟通偏好：先给结论"}' })
+  await store.setProfile('- 称呼：亲爱的\n- 沟通偏好：先给结论\n- 沟通偏好：先给结论', 'assistant')
+  const result = await profile.suggest()
+  assert.match(result.content, /先给结论/)
+  assert.equal(calls.length, 1)
+  assert.match(JSON.stringify(calls[0].messages), /暂无记忆卡/)
+  assert.match(JSON.stringify(calls[0].messages), /称呼：亲爱的/)
+  const saved = await store.getSnapshot()
+  assert.equal(saved.profile.content, '- 称呼：亲爱的\n- 沟通偏好：先给结论\n- 沟通偏好：先给结论')
+  assert.equal(saved.profile.updatedBy, 'assistant')
 })
 
 test('profile drafting uses stored memory cards, the existing profile, the selected model, and custom prompt but never saves automatically', async (t) => {

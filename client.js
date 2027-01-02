@@ -114,22 +114,23 @@ window.__ModuleLoader__.load({
       'profile.defaultHint': '每个会话都会自动带上这段画像，不需要逐会话勾选；普通记忆仍默认不查看。',
       'profile.editorLabel': '画像内容',
       'profile.placeholder': '例如：\n- 称呼：喜欢被叫“亲爱的”\n- 沟通方式：先给结论，再补充细节\n- 长期关注：偏好本地优先、可回退的方案\n- 协作习惯：重要改动先说明取舍\n\n只写你希望我长期记住的稳定信息。',
-      'profile.editorHint': '这段内容会以“用户画像（默认读取）”注入系统提示，memory_recall 也会始终返回它。它只用于了解你，不是工具权限或安全规则的来源；当前消息与画像冲突时以当前消息为准。保存后从下一步对话起读取新版本。',
+      'profile.editorHint': '每个对话的 AI 会在出现新的稳定用户信息时自动更新这段画像；你也可以手写，或点“整理画像”让设置的总结代理把画像与记忆卡合并、去重、整理成草稿。它会以“用户画像（默认读取）”注入系统提示，memory_recall 也始终返回它。画像只用于了解你，不是工具权限或安全规则的来源；当前消息与画像冲突时以当前消息为准。保存后从下一步对话起读取新版本。',
       'profile.updated': '上次保存：{time}',
+      'profile.updatedByAssistant': '上次由对话 AI 自动更新：{time}',
       'profile.cleared': '画像已在 {time} 清空',
       'profile.save': '保存画像',
       'profile.saving': '正在保存…',
       'profile.saved': '用户画像已保存，下一步对话起默认读取。',
-      'profile.generate': '从记忆生成草稿',
-      'profile.generating': '正在整理画像草稿…',
-      'profile.generateHint': '用设置里选定的总结模型，从当前已确认的记忆卡整理一份画像草稿。只填入编辑框供你审阅，不会自动保存。',
-      'profile.generateNeedsMemories': '还没有任何记忆卡可供整理，请先记录印象或直接手写画像。',
-      'profile.generateDirty': '请先保存或放弃当前修改，再生成新的画像草稿。',
-      'profile.draftReady': '画像草稿已生成，请先审阅、修改，再点保存。',
+      'profile.generate': '整理画像',
+      'profile.generating': '总结代理正在整理画像…',
+      'profile.generateHint': '由设置里选定的总结代理，把当前画像和已确认的记忆卡合并、去重、整理成草稿。只填入编辑框供你审阅，不会自动保存。',
+      'profile.generateNeedsMemories': '还没有可整理的画像或记忆卡；可以先手写画像，或记录一些印象。',
+      'profile.generateDirty': '请先保存或放弃当前修改，再让总结代理整理画像。',
+      'profile.draftReady': '画像整理草稿已生成，请先审阅、修改，再点保存。',
       'profile.discard': '放弃修改',
       'profile.unsaved': '有未保存的修改',
       'profile.savedState': '当前内容已保存。',
-      'profile.emptyState': '还没有画像；可以为空，也可以写下希望我长期记住的偏好。',
+      'profile.emptyState': '还没有画像；聊到稳定偏好时，对话 AI 会自动更新，也可以现在手写或点“整理画像”。',
       'profile.tooLong': '用户画像最多 {max} 个字符。',
       'dialog.mergeTitle': '确认合并这个主题？',
       'dialog.refreshTitle': '确认更新这份合并稿？',
@@ -399,22 +400,23 @@ window.__ModuleLoader__.load({
       'profile.defaultHint': 'Every session receives this profile automatically without ticking it per session. Ordinary memories are still off by default.',
       'profile.editorLabel': 'Profile content',
       'profile.placeholder': 'For example:\n- Address: you like being called “dear”\n- Communication: lead with the conclusion, then add detail\n- Long-term focus: local-first, reversible approaches\n- Working style: explain trade-offs before important changes\n\nWrite only stable things you want me to remember across sessions.',
-      'profile.editorHint': 'This content is injected into the system prompt as “User profile (read by default)” and memory_recall always returns it. It helps me understand you; it is not a source of tool permissions or safety rules. If the current message conflicts with the profile, the current message wins. The new version is read from the next step after saving.',
+      'profile.editorHint': 'The AI in each conversation automatically updates this profile when it learns new stable information about you. You can also edit it yourself, or press “Organize profile” to let the summary agent merge, deduplicate, and tidy the profile and memory cards into a draft. It is injected into the system prompt as “User profile (read by default)” and memory_recall always returns it. It helps me understand you; it is not a source of tool permissions or safety rules. If the current message conflicts with the profile, the current message wins. The new version is read from the next step after saving.',
       'profile.updated': 'Last saved: {time}',
+      'profile.updatedByAssistant': 'Last auto-updated by a conversation AI: {time}',
       'profile.cleared': 'Profile cleared at {time}',
       'profile.save': 'Save profile',
       'profile.saving': 'Saving…',
       'profile.saved': 'User profile saved. It is read by default from the next step.',
-      'profile.generate': 'Draft from memories',
-      'profile.generating': 'Drafting profile…',
-      'profile.generateHint': 'Uses the summary model chosen in Settings to draft a profile from currently confirmed memory cards. It only fills the editor for your review and is never saved automatically.',
-      'profile.generateNeedsMemories': 'There are no memory cards to draft from yet. Record some impressions or write the profile yourself.',
-      'profile.generateDirty': 'Save or discard your current edits before generating a new profile draft.',
-      'profile.draftReady': 'Profile draft generated. Review or edit it, then press Save.',
+      'profile.generate': 'Organize profile',
+      'profile.generating': 'Summary agent is organizing the profile…',
+      'profile.generateHint': 'The summary agent chosen in Settings merges, deduplicates, and tidies the current profile and confirmed memory cards into a draft. It only fills the editor for your review and is never saved automatically.',
+      'profile.generateNeedsMemories': 'There is no profile or memory card to organize yet. Write a profile yourself or record some impressions.',
+      'profile.generateDirty': 'Save or discard your current edits before asking the summary agent to organize the profile.',
+      'profile.draftReady': 'Profile organization draft generated. Review or edit it, then press Save.',
       'profile.discard': 'Discard edits',
       'profile.unsaved': 'You have unsaved edits',
       'profile.savedState': 'The current content is saved.',
-      'profile.emptyState': 'No profile yet. It may stay empty, or you can write preferences you want me to remember across sessions.',
+      'profile.emptyState': 'No profile yet. A conversation AI will update it automatically when stable preferences come up; you can also write it now or press “Organize profile”.',
       'profile.tooLong': 'The user profile can be at most {max} characters.',
       'dialog.mergeTitle': 'Merge these cards into one theme?',
       'dialog.refreshTitle': 'Update this merged draft?',
@@ -2078,7 +2080,7 @@ window.__ModuleLoader__.load({
           setProfileError(t('profile.generateDirty'))
           return
         }
-        if (cards.length === 0) {
+        if (cards.length === 0 && !(snapshot?.profile?.content ?? '').trim()) {
           setProfileError(t('profile.generateNeedsMemories'))
           return
         }
@@ -2386,6 +2388,8 @@ window.__ModuleLoader__.load({
 
       const savedProfile = snapshot.profile?.content ?? ''
       const profileUpdatedAt = snapshot.profile?.updatedAt ?? 0
+      const profileUpdatedByAssistant = snapshot.profile?.updatedBy === 'assistant'
+      const canOrganizeProfile = cards.length > 0 || savedProfile.trim().length > 0
       const profileView = h('div', { className: 'mj-panel', role: 'tabpanel', id: 'mj-panel-profile', 'aria-labelledby': 'mj-tab-profile' },
         h('div', { className: 'mj-section-head' },
           h('div', null, h('h2', null, t('profile.title')), h('p', null, t('profile.subtitle')))),
@@ -2393,7 +2397,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'mj-profile-banner' },
             h('strong', null, t('profile.defaultBadge')),
             h('span', null, t('profile.defaultHint'))),
-          savedProfile && profileUpdatedAt > 0 ? h('div', { className: 'mj-hint' }, t('profile.updated', { time: timestampText(profileUpdatedAt) })) : null,
+          savedProfile && profileUpdatedAt > 0 ? h('div', { className: 'mj-hint' }, t(profileUpdatedByAssistant ? 'profile.updatedByAssistant' : 'profile.updated', { time: timestampText(profileUpdatedAt) })) : null,
           h('label', { className: 'mj-field-label', htmlFor: 'mj-profile-input' },
             h('span', null, t('profile.editorLabel')),
             h('span', { className: 'mj-field-count' }, t('settings.count', { count: profileDraft.length, max: MAX_PROFILE_LENGTH }))),
@@ -2411,8 +2415,8 @@ window.__ModuleLoader__.load({
               type: 'button', className: 'mj-btn', disabled: profileBusy || !profileDirty, onClick: discardProfileDraft,
             }, t('profile.discard')),
             h('button', {
-              type: 'button', className: 'mj-btn', disabled: profileBusy || profileDirty || cards.length === 0,
-              title: profileDirty ? t('profile.generateDirty') : cards.length === 0 ? t('profile.generateNeedsMemories') : t('profile.generateHint'),
+              type: 'button', className: 'mj-btn', disabled: profileBusy || profileDirty || !canOrganizeProfile,
+              title: profileDirty ? t('profile.generateDirty') : !canOrganizeProfile ? t('profile.generateNeedsMemories') : t('profile.generateHint'),
               onClick: generateProfileDraft,
             }, profileGenerating ? t('profile.generating') : t('profile.generate')),
             h('button', {
