@@ -60,6 +60,8 @@ test('normalizeConfig clamps threshold and trims dataDir', () => {
   assert.ok(composeMemoryPrompt('多记设计取舍').includes('多记设计取舍'))
   assert.equal(composeMemoryPrompt(''), composeMemoryPrompt(''))
   assert.equal(composeMemoryPrompt('', '').includes('## 用户画像（默认读取）'), false)
+  assert.match(composeMemoryPrompt(), /memory_update_profile/)
+  assert.match(composeMemoryPrompt(), /每轮回复结束前/)
   const withProfile = composeMemoryPrompt('多记设计取舍', '- 称呼：亲爱的\n- 偏好：先给结论')
   assert.match(withProfile, /## 用户画像（默认读取）/)
   assert.match(withProfile, /称呼：亲爱的/)
