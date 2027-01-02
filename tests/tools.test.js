@@ -35,6 +35,7 @@ test('the exported tool surface has no confirmation, approval, or direct merge e
     'memory_recall',
     'memory_record',
     'memory_reflect',
+    'memory_update_profile',
   ])
   assert.equal(tools.some((item) => /confirm|approve|execute[_-]?merge|merge[_-]?now/i.test(item.name)), false)
   for (const item of tools) {
@@ -123,6 +124,25 @@ test('memory_recall always returns the user profile, while ordinary memories and
   assert.ok(revealed.indexOf('用户画像（默认读取') < revealed.indexOf('本次会话已勾选的用户印象'))
 })
 
+test('memory_update_profile lets the conversation AI automatically save a merged profile without touching cards or notes', async (t) => {
+  const { tools, exec, store } = await setup(t)
+  await tool(tools, 'memory_record').execute({ title: '番茄汤', summary: '番茄先炒出汁。', tags: ['厨房'] }, exec('s1'))
+  await store.setProfile('- 称呼：亲爱的')
+  const update = tool(tools, 'memory_update_profile')
+  assert.match(update.description, /每轮回复结束前/)
+  assert.match(update.description, /不要推断敏感属性/)
+  const reply = await update.execute({ content: '  - 称呼：亲爱的\n- 沟通：先给结论，再补充细节\n- 长期关注：本地优先  ', reason: '用户说明了协作偏好' }, exec('s2'))
+  assert.match(reply, /自动更新/)
+  const snapshot = await store.getSnapshot()
+  assert.equal(snapshot.profile.content, '- 称呼：亲爱的\n- 沟通：先给结论，再补充细节\n- 长期关注：本地优先')
+  assert.equal(snapshot.profile.updatedBy, 'assistant')
+  assert.equal(snapshot.cards.length, 1)
+  assert.equal(snapshot.reflections.length, 0)
+  const same = await update.execute({ content: snapshot.profile.content }, exec('s2'))
+  assert.match(same, /没有变化/)
+  await assert.rejects(update.execute({ content: '子代理不许写' }, { agent: { id: 'sub', session: { header: { id: 'sub', origin: 'subagent' } } } }), /子代理|侧聊/)
+})
+
 test('memory_reflect writes only the separate notes file and never adds cards', async (t) => {
   const { store, tools, exec, dir } = await setup(t)
   const reply = await tool(tools, 'memory_reflect').execute({ content: '这是助手自己的一个念头。' }, exec('s9'))
@@ -162,23 +182,28 @@ test('tools requiring an active session fail clearly without one', async (t) => 
   const { tools } = await setup(t)
   await assert.rejects(tool(tools, 'memory_record').execute({ title: 't', summary: 's' }, {}), /会话|session/i)
   await assert.rejects(tool(tools, 'memory_reflect').execute({ content: 'x' }, {}), /会话|session/i)
+  await assert.rejects(tool(tools, 'memory_update_profile').execute({ content: 'x' }, {}), /会话|session/i)
 })
 
-test('a configured manager gate keeps recall open but refuses record, reflection, and merge proposals', async (t) => {
+test('a configured manager gate keeps recall open but refuses record, reflection, merge proposals, and automatic profile updates', async (t) => {
   const { store, exec } = await setup(t)
   let allowed = false
   const tools = createMemoryTools(store, { canManage: () => allowed })
   const record = tool(tools, 'memory_record')
   const reflect = tool(tools, 'memory_reflect')
   const propose = tool(tools, 'memory_propose_merge')
+  const updateProfile = tool(tools, 'memory_update_profile')
   const recall = tool(tools, 'memory_recall')
   await assert.rejects(record.execute({ title: '不该写入', summary: '不是管理代理。' }, exec('s1')), /记忆管理代理/)
   await assert.rejects(reflect.execute({ content: '不是管理代理。' }, exec('s1')), /记忆管理代理/)
   await assert.rejects(propose.execute({
     cardIds: ['session:s1', 'session:s2'], title: '不该提议', summary: '不是管理代理。',
   }, exec('s1')), /记忆管理代理/)
+  await assert.rejects(updateProfile.execute({ content: '- 不该自动写入' }, exec('s1')), /记忆管理代理/)
   assert.match(await recall.execute({ query: '' }, exec('s1')), /尚未启用|没有找到|用户印象/)
   allowed = true
   assert.match(await record.execute({ title: '管理代理可以记', summary: '切到对应预设后即可。' }, exec('s1')), /已记下/)
+  assert.match(await updateProfile.execute({ content: '- 管理代理可以更新画像' }, exec('s1')), /自动更新/)
   assert.equal((await store.getSnapshot()).cards.length, 1)
+  assert.equal((await store.getSnapshot()).profile.updatedBy, 'assistant')
 })

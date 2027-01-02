@@ -551,8 +551,12 @@ test('user profile normalizes line endings, trims edges, rejects invalid input, 
   const next = setProfile(before, '  - 称呼：亲爱的\n- 沟通：先给结论  ', 5000)
   assert.equal(next.profile.content, '- 称呼：亲爱的\n- 沟通：先给结论')
   assert.equal(next.profile.updatedAt, 5000)
+  assert.equal(next.profile.updatedBy, 'manual')
   assert.equal(next.revision, before.revision + 1)
   assert.equal(setProfile(next, '- 称呼：亲爱的\n- 沟通：先给结论', 6000), next)
+  const auto = setProfile(next, '- 称呼：亲爱的\n- 沟通：先给结论\n- 新稳定偏好：本地优先', 7000, 'assistant')
+  assert.equal(auto.profile.updatedBy, 'assistant')
+  assert.throws(() => setProfile(next, '内容', 8000, 'system'), (error) => error.code === 'INVALID_INPUT')
   assert.equal(validateJournal(next).profile.content.includes('先给结论'), true)
   assert.equal(validateJournal(next).observations.s1.title, before.observations.s1.title)
 })
@@ -560,7 +564,7 @@ test('user profile normalizes line endings, trims edges, rejects invalid input, 
 test('journals and imported backups from before user profiles default to an empty profile', () => {
   const legacy = emptyJournal(1000)
   delete legacy.profile
-  assert.deepEqual(validateJournal(legacy).profile, { content: '', updatedAt: 0 })
+  assert.deepEqual(validateJournal(legacy).profile, { content: '', updatedAt: 0, updatedBy: 'manual' })
   const bad = emptyJournal(1000)
   bad.profile = { content: 5, updatedAt: 0 }
   assert.throws(() => validateJournal(bad), (error) => error.code === 'JOURNAL_INVALID')
