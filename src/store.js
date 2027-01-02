@@ -290,7 +290,7 @@ export function createJournalStore(options) {
       pending,
       reflections: notes.map((note) => ({ ...note })),
       reflectionsError,
-      profile: { content: state.profile?.content ?? '', updatedAt: state.profile?.updatedAt ?? 0 },
+      profile: { content: state.profile?.content ?? '', updatedAt: state.profile?.updatedAt ?? 0, updatedBy: state.profile?.updatedBy ?? 'manual' },
       counts: {
         cards: cards.length,
         groups: state.groups.length,
@@ -354,12 +354,12 @@ export function createJournalStore(options) {
      * validates the file on disk without waiting for the async store queue.
      */
     getProfileSync() {
-      if (initialized) return { content: state.profile?.content ?? '', updatedAt: state.profile?.updatedAt ?? 0 }
+      if (initialized) return { content: state.profile?.content ?? '', updatedAt: state.profile?.updatedAt ?? 0, updatedBy: state.profile?.updatedBy ?? 'manual' }
       try {
         const parsed = validateJournal(JSON.parse(readFileSync(journalFile, 'utf8')))
-        return { content: parsed.profile?.content ?? '', updatedAt: parsed.profile?.updatedAt ?? 0 }
+        return { content: parsed.profile?.content ?? '', updatedAt: parsed.profile?.updatedAt ?? 0, updatedBy: parsed.profile?.updatedBy ?? 'manual' }
       } catch {
-        return { content: '', updatedAt: 0 }
+        return { content: '', updatedAt: 0, updatedBy: 'manual' }
       }
     },
 
@@ -468,12 +468,22 @@ export function createJournalStore(options) {
       })
     },
 
-    async setProfile(content) {
+    async setProfile(content, updatedBy = 'manual') {
       return serialize(async () => {
         await ensureInitialized()
-        const next = setProfileIn(state, content, now())
+        const next = setProfileIn(state, content, now(), updatedBy)
         await commitChanged(next)
         return snapshotUnsafe()
+      })
+    },
+
+    async updateProfile(content, updatedBy = 'manual') {
+      return serialize(async () => {
+        await ensureInitialized()
+        const next = setProfileIn(state, content, now(), updatedBy)
+        const changed = next !== state
+        if (changed) await commitChanged(next)
+        return { changed, profile: { ...state.profile } }
       })
     },
 

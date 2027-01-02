@@ -2,6 +2,7 @@ export const MANAGER_TOOLS = Object.freeze([
   'memory_record',
   'memory_reflect',
   'memory_propose_merge',
+  'memory_update_profile',
 ])
 
 export function normalizeManagerPreset(value) {

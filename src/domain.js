@@ -128,7 +128,7 @@ export function emptyJournal(now) {
     history: [],
     selections: {},
     deletedSessions: {},
-    profile: { content: '', updatedAt: 0 },
+    profile: { content: '', updatedAt: 0, updatedBy: 'manual' },
   }
 }
 
@@ -233,9 +233,12 @@ export function validateJournal(raw) {
   if (!isObject(raw.deletedSessions) || !Object.values(raw.deletedSessions).every((value) => typeof value === 'number' && Number.isFinite(value))) {
     fail('JOURNAL_INVALID', 'journal deleted-session markers are invalid')
   }
-  if (raw.profile === undefined) raw.profile = { content: '', updatedAt: 0 }
-  if (!isObject(raw.profile) || typeof raw.profile.content !== 'string' || raw.profile.content.length > MAX_PROFILE
-    || typeof raw.profile.updatedAt !== 'number' || !Number.isFinite(raw.profile.updatedAt) || raw.profile.updatedAt < 0) {
+  if (raw.profile === undefined) raw.profile = { content: '', updatedAt: 0, updatedBy: 'manual' }
+  if (!isObject(raw.profile)) fail('JOURNAL_INVALID', 'journal user profile is invalid')
+  if (raw.profile.updatedBy === undefined) raw.profile.updatedBy = 'manual'
+  if (typeof raw.profile.content !== 'string' || raw.profile.content.length > MAX_PROFILE
+    || typeof raw.profile.updatedAt !== 'number' || !Number.isFinite(raw.profile.updatedAt) || raw.profile.updatedAt < 0
+    || (raw.profile.updatedBy !== 'manual' && raw.profile.updatedBy !== 'assistant')) {
     fail('JOURNAL_INVALID', 'journal user profile is invalid')
   }
   if (!Number.isInteger(raw.revision) || raw.revision < 0 || typeof raw.updatedAt !== 'number' || !Number.isFinite(raw.updatedAt)) {
@@ -781,12 +784,13 @@ export function cleanProfileContent(value) {
   return content
 }
 
-export function setProfile(state, content, now) {
+export function setProfile(state, content, now, updatedBy = 'manual') {
+  if (updatedBy !== 'manual' && updatedBy !== 'assistant') fail('INVALID_INPUT', '用户画像更新来源无效')
   const normalized = cleanProfileContent(content)
   if ((state.profile?.content ?? '') === normalized) return state
   const at = nextTime(now, state.updatedAt, state.profile?.updatedAt ?? 0)
   const next = clone(state)
-  next.profile = { content: normalized, updatedAt: at }
+  next.profile = { content: normalized, updatedAt: at, updatedBy }
   touch(next, now, at)
   return next
 }

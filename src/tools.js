@@ -164,6 +164,28 @@ export function createMemoryTools(store, options = {}) {
     },
   })
 
+  const updateProfileTool = outputTool({
+    name: 'memory_update_profile',
+    description: '只在当前代理被选为记忆管理代理时可用。每轮回复结束前，如果本轮出现或修正了值得跨会话长期记住的用户稳定信息（称呼、长期偏好、沟通习惯、背景、目标、边界），自动调用本工具更新全局“用户画像”。普通寒暄或一次性任务细节不要写，不要推断敏感属性或身份。content 必须是完整的新版画像（在现有画像基础上只做最小必要更新、合并与去重，保留仍有效的手写内容，最多 8000 字）；它会立即保存并对所有后续会话默认生效，只改画像，不改普通记忆或合并稿。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        content: { type: 'string', description: '完整的新版用户画像 Markdown；保留仍有效的已有内容，只做必要更新、合并与去重，最多 8000 字' },
+        reason: { type: 'string', description: '可选：本次自动更新画像的原因，最多 500 字' },
+      },
+      required: ['content'],
+    },
+    isConcurrencySafe: () => false,
+    async execute(args, exec) {
+      requireMainSession(exec, 'memory_update_profile')
+      requireManager(exec, options)
+      const result = await store.updateProfile(args?.content, 'assistant')
+      if (!result.changed) return '用户画像没有变化，未改写。'
+      return '已自动更新全局用户画像（由本次对话的 AI 整理，来源版本已保存）。所有后续会话会默认读取新版本；普通记忆、会话勾选和合并稿都没有被改动。'
+    },
+  })
+
   const reflectTool = outputTool({
     name: 'memory_reflect',
     description: '只在当前代理被选为记忆管理代理时可用。把一条助手自己的小批注写进独立的 reflections/ 目录；它是你的念头，不是用户的资料，不参与印象计数、相似度或合并。',
@@ -227,5 +249,5 @@ export function createMemoryTools(store, options = {}) {
     },
   })
 
-  return [recordTool, recallTool, reflectTool, proposeMergeTool]
+  return [recordTool, recallTool, updateProfileTool, reflectTool, proposeMergeTool]
 }
